@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matteöarna</title>
+<meta name="claude:search" content="Matteöarna är ett övningsspel i matematik för lågstadiet. Barnet seglar mellan öar på ett sjökort, och varje ö tränar ett steg som dubblor, addition över tio, subtraktion över tio och talfamiljer. Appen använder tiorutor, tallinje, uppställning, ett ritfält och uppläsning på svenska.">
+<meta name="theme-color" content="#0e7480">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: varm och lugn kompis som säger vad som gick bra, aldrig "fel".
+   IDEA: ett handritat sjökort där varje ö är en färdighet och rutten leder vidare.
+   PICTURE: lager av hav, sandöar med skuggor, palmer och stenar, tiorutor och tallinje som ritas i SVG.
+   COLOUR: djup havsturkos som når skärmkanterna, sand, en korallfärg för knappar, blå ringar mot korallfyllda prickar.
+   TYPE: Baloo 2 i 500 och 700, stora runda siffror, ingen mono, inga versaler med spärrning.
+   LAYOUT: en skärm i taget, stora knappar, tre kolumner i liggande läge och en stapel i stående. */
+:root{color-scheme:light dark;
+  --sea:light-dark(#0e7480,#0a5c68);
+  --sea-mid:light-dark(#128a93,#0d7079);
+  --sea-light:light-dark(#1aa3a3,#139096);
+  --paper:light-dark(#fff8e8,#fff3d8);
+  --ink:#1b3a40; --on-sea:#fff8e8; --sand:#f3dfae; --sand-dark:#dcbf80;
+  --coral:#ff7a5f; --coral-ink:#3b1209; --blue:#1c4aa5; --gold:#f5b82e; --dot:#e8533a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+html{background:var(--sea)}
+body{background:var(--sea);color:var(--on-sea);font:500 18px/1.4 "Baloo 2",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{height:100%}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.screen{height:100%;display:flex;flex-direction:column;overflow:hidden}
+.btn{min-height:48px;padding:8px 22px;border-radius:999px;border:0;background:var(--paper);color:var(--ink);font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.25);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.main{background:var(--coral);color:var(--coral-ink);font-size:clamp(22px,4vw,30px);min-height:64px;padding:10px 30px}
+.btn.quiet{background:transparent;color:var(--on-sea);border:2px solid rgba(255,248,232,.6);box-shadow:none;min-height:44px;font-size:17px;padding:4px 16px}
+.btn.small{min-height:44px;font-size:17px;padding:4px 16px}
+.btn svg{width:26px;height:26px;flex:none}
+.spk{width:48px;height:48px;border-radius:50%;border:0;background:#d7efe9;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0}
+.spk svg{width:28px;height:28px}
+body.no-tts .spk,body.no-tts .autoSw{display:none}
+
+/* map */
+.m-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px 0}
+.m-top h1{font-size:clamp(28px,5vw,40px);font-weight:700;line-height:1.1}
+.m-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.map{flex:1;min-height:0;position:relative;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.m-bot{display:flex;align-items:center;gap:12px;padding:8px 16px 14px;flex-wrap:wrap;justify-content:center}
+.bubble{background:var(--paper);color:var(--ink);border-radius:22px;padding:10px 16px;flex:1 1 220px;max-width:520px;display:flex;align-items:center;gap:10px;min-height:64px;font-size:19px}
+.comp{width:76px;height:76px;flex:none}
+.comp.big{width:100%;max-width:110px;height:auto}
+.isl{cursor:pointer;outline:none}
+.isl.locked{cursor:default}
+.isl .fr{transition:opacity .2s}
+.isl:focus-visible .fr{opacity:1}
+.lab{font:700 27px "Baloo 2",system-ui,sans-serif;fill:#fff8e8;stroke:#07454f;stroke-width:6px;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}
+.cur .ring{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.newstar{animation:pop .8s ease-out both;transform-box:fill-box;transform-origin:center}
+.grow{animation:fadein 1.4s ease-out both}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.45}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}60%{transform:scale(1.25)}to{opacity:1;transform:scale(1)}}
+@keyframes fadein{from{opacity:0}to{opacity:.55}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(5,40,48,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10;overflow:auto}
+.panel{background:var(--paper);color:var(--ink);border-radius:28px;padding:22px;max-width:680px;width:100%;max-height:100%;overflow:auto}
+.panel h2{font-size:30px;line-height:1.15;margin-bottom:10px}
+.panel h3{font-size:21px;margin:14px 0 4px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.choice{background:#fff;border:4px solid transparent;border-radius:22px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);font-weight:700;font-size:20px;box-shadow:0 4px 0 #cdbf9a}
+.choice svg{width:min(100%,110px);height:auto}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:2px solid #e8dcc0;flex-wrap:wrap}
+.row b{font-weight:700}
+.stars{display:inline-flex;gap:3px;vertical-align:middle}
+.stars svg{width:22px;height:22px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:17px;opacity:.85;margin-top:10px}
+
+/* session */
+.s-top{display:flex;align-items:center;gap:12px;padding:10px 14px;flex-wrap:wrap}
+.prog{display:flex;gap:12px;list-style:none;margin:0;padding:0}
+.prog svg{width:34px;height:34px;display:block;transition:transform .2s}
+.prog svg *{fill:none;stroke:var(--on-sea);stroke-width:4;stroke-linejoin:round}
+.prog li.done svg *{fill:var(--coral);stroke:var(--coral)}
+.prog li.cur svg{transform:scale(1.25)}
+.phase{font-weight:700;font-size:20px}
+.count{opacity:.9;font-size:17px;margin-left:auto}
+.play{flex:1;min-height:0;overflow:auto;display:grid;gap:14px;padding:6px 14px 18px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.qcard,.drawbox,.answer{background:var(--paper);color:var(--ink);border-radius:26px;padding:16px}
+.q-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.story{font-size:clamp(24px,5vw,34px);line-height:1.25;font-weight:700;margin-top:6px}
+.pre{font-size:clamp(28px,6vw,46px);font-weight:700;margin-top:4px;opacity:.85}
+.qnum{font-size:clamp(44px,12vw,96px);font-weight:700;line-height:1.05;margin-top:2px}
+.vis svg{width:100%;max-width:560px;height:auto;display:block;margin:10px auto 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.tools .btn{background:#d7efe9;box-shadow:0 3px 0 #a9cfc6}
+.fb{display:flex;gap:12px;align-items:center;background:#e1f3ee;border-radius:20px;padding:10px 12px;margin-top:12px;min-height:84px}
+.fb .comp{width:60px;height:60px}
+.fb p{flex:1;font-size:clamp(19px,3.2vw,23px);line-height:1.3}
+.abox{height:84px;border-radius:20px;background:#fff;border:4px solid var(--sea);font-size:58px;display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:12px;letter-spacing:.05em}
+.hole{display:inline-block;min-width:1.2em;padding:0 .12em;margin:0 .05em;border:4px dashed var(--dot);border-radius:16px;background:#fff;color:var(--dot);text-align:center;line-height:1.1}
+.colbox{display:flex;justify-content:center;margin-top:8px}
+.colw{--cw:clamp(64px,18vw,92px);display:grid;grid-template-columns:48px repeat(3,var(--cw));gap:6px;align-items:center;justify-items:stretch;font-weight:700}
+.colw .dg{min-height:60px;font-size:clamp(44px,11vw,64px);line-height:1;display:flex;align-items:center;justify-content:center;color:var(--ink);background:none;border:0;padding:0;font-family:inherit;font-weight:700}
+.colw .dg.op{font-size:clamp(40px,9vw,54px);opacity:.8}
+.colw .dg.tap{min-height:64px;border:3px dashed #cfc3a2;border-radius:14px;background:#fff9e6}
+.colw .dg.tap.cross{text-decoration:line-through;text-decoration-thickness:6px;text-decoration-color:var(--dot);color:#8a8a8a}
+.colw .mk{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:30px;font-family:inherit;font-weight:700;color:var(--dot);border:3px dashed #cfc3a2;border-radius:12px;background:#fffdf5;padding:0}
+.colw .mk.note{border-color:transparent;background:none;font-size:38px}
+.colw .mk.note.small{font-size:26px}
+.colw .mk.act,.colw .abx.act{border-color:var(--gold);box-shadow:0 0 0 4px rgba(245,184,46,.5)}
+.colw .rule{grid-column:1/-1;height:6px;border-radius:3px;background:var(--ink);margin:2px 0}
+.colw .abx{min-height:68px;font-size:clamp(40px,10vw,54px);font-family:inherit;font-weight:700;color:var(--ink);background:#fff;border:4px solid #b9d8d1;border-radius:16px;padding:0}
+.colw .lbl{font-size:14px;text-align:center;opacity:.65;font-weight:500}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{min-height:64px;font-size:32px;border-radius:18px;border:0;background:#fff;color:var(--ink);font-weight:700;box-shadow:0 4px 0 #cdbf9a}
+.key:active{transform:translateY(2px)}
+.key.go{background:var(--coral);color:var(--coral-ink);font-size:26px;box-shadow:0 4px 0 #c9553c}
+.key.del{font-size:22px;background:#f2e8cb}
+.answer .btn.main{width:100%}
+.drawbox{display:flex;flex-direction:column;gap:10px}
+.dtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{min-height:44px;padding:4px 14px;border-radius:999px;border:3px solid #b9d8d1;background:#fff;color:var(--ink);font-weight:700;font-size:17px}
+.chip[aria-pressed=true]{background:#d7efe9;border-color:var(--sea)}
+.sw{width:44px;height:44px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #b9d8d1;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
+.cv{position:relative;flex:1;min-height:260px;background:#fffdf5;border-radius:18px;overflow:hidden;border:3px dashed #cfc3a2}
+.cv .guide{position:absolute;inset:0;width:100%;height:100%;opacity:.35}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+
+@media (orientation:landscape) and (min-width:760px){
+  .play{grid-template-columns:minmax(0,1.15fr) 350px;align-items:start}
+  .play.has-draw{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 340px}
+  .play.has-draw .qcard{order:1}.play.has-draw .drawbox{order:2}.play.has-draw .answer{order:3}
+  .cv{min-height:320px}
+}
+
+/* ten-frames and number line */
+.vsvg .newdot{animation:pop .6s ease-out both;transform-box:fill-box;transform-origin:center}
+.vsvg .arc{stroke-dasharray:1;animation:draw .9s ease-out both}
+.vsvg text{font-family:"Baloo 2",system-ui,sans-serif;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const KEY='matteoarna.v1';
+const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö'];
+const N=ISLES.length-1;
+const COMPS={sjostjarna:'Sjöstjärna',val:'Val',skoldpadda:'Sköldpadda'};
+const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+const app=document.getElementById('app');
+if(!TTS)document.body.classList.add('no-tts');
+
+/* ---------- helpers ---------- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){const v=props[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
+function svgEl(str){const t=document.createElement('template');t.innerHTML=str.trim();return t.content.firstElementChild}
+const NS='http://www.w3.org/2000/svg';
+function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const NW=['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv','tretton','fjorton','femton','sexton','sjutton','arton','nitton','tjugo'];
+const say=s=>s.replace(/([=+-]) \?/g,'$1 hur mycket').replace(/\d+/g,n=>NW[+n]??n).replace(/ \+ /g,' plus ').replace(/ - /g,' minus ').replace(/ = /g,' är lika med ');
+function starPts(cx,cy,r){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1))}return p.join(' ')}
+
+/* ---------- icons and companions ---------- */
+const ICON={
+ speaker:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h6l8-6v20l-8-6H5z" fill="currentColor"/><path d="M23 10q5 6 0 12M26 7q8 9 0 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+ pencil:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27l2-8L21 5l6 6L13 25z" fill="currentColor"/><path d="M19 7l6 6" stroke="#fff8e8" stroke-width="2"/></svg>',
+ eye:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16q14-16 28 0q-14 16-28 0z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="5" fill="currentColor"/></svg>',
+ home:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16L16 5l12 11M8 14v13h16V14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>'};
+const icon=n=>svgEl(ICON[n]);
+const COMP_INNER={
+ sjostjarna:'<polygon points="50,8 61.8,35.8 91.8,38.4 69,58.2 75.9,87.6 50,72 24.1,87.6 31,58.2 8.2,38.4 38.2,35.8" fill="#ff8a5c" stroke="#d9553a" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="20" r="3" fill="#ffc7a8"/><circle cx="80" cy="42" r="3" fill="#ffc7a8"/><circle cx="20" cy="42" r="3" fill="#ffc7a8"/><circle cx="42" cy="50" r="4.5" fill="#1b3a40"/><circle cx="58" cy="50" r="4.5" fill="#1b3a40"/><path d="M42 60q8 8 16 0" fill="none" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/>',
+ val:'<path d="M88 50c8-8 10-16 6-22-4 8-10 12-16 16z" fill="#3b73c4"/><path d="M8 60C8 34 34 24 58 30c20 5 32 18 34 30-12-4-22 2-26 14C50 84 26 82 8 60z" fill="#4a86d6"/><path d="M13 64c16 14 42 16 53 8-16-2-36-4-53-8z" fill="#d3e8fb"/><path d="M40 28q0-12-6-16M40 28q0-12 6-16" fill="none" stroke="#bfeee6" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="52" r="4.5" fill="#1b3a40"/><path d="M19 62q9 7 18 1" fill="none" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/>',
+ skoldpadda:'<ellipse cx="30" cy="80" rx="9" ry="7" fill="#9fd37a"/><ellipse cx="66" cy="80" rx="9" ry="7" fill="#9fd37a"/><ellipse cx="46" cy="56" rx="34" ry="27" fill="#4f9b5a"/><path d="M24 58q22-20 44 0M46 31v50M30 70q16-10 32 0" fill="none" stroke="#2f6e3a" stroke-width="3"/><circle cx="85" cy="50" r="12" fill="#9fd37a"/><circle cx="89" cy="47" r="3" fill="#1b3a40"/><path d="M82 56q5 4 10 0" fill="none" stroke="#1b3a40" stroke-width="2.5" stroke-linecap="round"/>'};
+const compNode=(t,cls)=>svgEl(`<svg viewBox="0 0 100 100" class="${cls||'comp'}" aria-hidden="true">${COMP_INNER[t]||COMP_INNER.sjostjarna}</svg>`);
+
+/* ---------- state and storage ---------- */
+const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:true,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{}}};
+function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
+ if(COMPS[d.companion])b.companion=d.companion;
+ if(typeof d.auto==='boolean')b.auto=d.auto;
+ if(typeof d.allOpen==='boolean')b.allOpen=d.allOpen;
+ if(d.times&&typeof d.times==='object')for(const k in d.times){const m=d.times[k];if(m&&typeof m.t==='string'&&Array.isArray(m.ms))b.times[k]={t:m.t,ms:m.ms.filter(x=>typeof x==='number'&&x>0).slice(-5)}}
+ if(d.fast&&typeof d.fast==='object')for(let i=1;i<=N;i++)if(d.fast[i]===true)b.fast[i]=true;
+ for(let i=1;i<=N;i++){const s=d.stats&&d.stats[i];if(s&&typeof s==='object'){b.stats[i].n=+s.n||0;b.stats[i].last=Array.isArray(s.last)?s.last.slice(-20).map(x=>x?1:0):[]}}
+ if(Array.isArray(d.sessions))b.sessions=d.sessions.filter(x=>typeof x==='string').slice(-200);
+ if(d.missed&&typeof d.missed==='object')for(const k in d.missed){const m=d.missed[k];if(m&&typeof m.t==='string')b.missed[k]={t:m.t,n:+m.n||0}}
+ return b}
+/* response time: median of a list of milliseconds */
+const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const secs=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
+const FAST_MS=6000;
+const total=s=>{let t=0;for(let i=1;i<=N;i++)t+=s.stats[i].n;return t};
+let state=blank();
+function loadStore(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function calcStars(i){const l=state.stats[i].last,n=l.length;if(n<10)return 0;const p=l.reduce((a,b)=>a+b,0)/n;if(n>=20&&p>=.9)return 3;if(p>=.8)return 2;if(p>=.6)return 1;return 0}
+/* fast track: an island cleared with everything right first try counts as at least 2 stars */
+function starsFor(i){const c=calcStars(i);return state.fast&&state.fast[i]?Math.max(c,2):c}
+const earned=i=>i===1||starsFor(i-1)>=2;
+const unlocked=i=>state.allOpen||earned(i);
+function dayIsland(){let best=0;for(let i=1;i<=N;i++)if(earned(i)&&starsFor(i)<3)best=i;if(best)return best;for(let i=1;i<=N;i++)if(starsFor(i)<3)return i;return rnd(1,N)}
+
+/* ---------- speech ---------- */
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>v.lang&&v.lang.toLowerCase().replace('_','-').startsWith('sv'))||null}catch(e){}}
+if(TTS){try{pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function speak(text){if(!TTS||!text)return;try{if(!voice)pickVoice();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='sv-SE';if(voice)u.voice=voice;u.rate=.92;u.onend=()=>{if(S&&S.tReset&&S.input===''&&!S.done)S.t0=Date.now();if(S)S.tReset=false};speechSynthesis.speak(u)}catch(e){}}
+const auto=t=>{if(state.auto)speak(say(t))};
+const spkBtn=get=>h('button',{class:'spk','aria-label':'Läs upp',type:'button',onclick:()=>speak(say(get()))},icon('speaker'));
+
+/* ---------- visuals: ten-frames and number line ---------- */
+function tfSvg(v,stage){
+ const svg=sv('svg',{viewBox:'0 0 450 100',class:'vsvg',role:'img','aria-label':'Tiorutor med prickar'});
+ const fx=[10,240],fy=10;
+ fx.forEach(x=>{sv('rect',{x,y:fy,width:200,height:80,rx:8,fill:'#fff3d0',stroke:'#1b3a40','stroke-width':3},svg);
+  for(let k=1;k<5;k++)sv('line',{x1:x+40*k,y1:fy,x2:x+40*k,y2:fy+80,stroke:'#1b3a40','stroke-width':1.5,opacity:.5},svg);
+  sv('line',{x1:x,y1:fy+40,x2:x+200,y2:fy+40,stroke:'#1b3a40','stroke-width':1.5,opacity:.5},svg)});
+ const A=(f,k,nw)=>{const c=sv('circle',{cx:fx[f]+20+(k%5)*40,cy:fy+20+Math.floor(k/5)*40,r:14,fill:'#e8533a'},svg);if(nw)c.setAttribute('class','newdot')};
+ const B=(f,k,nw)=>{const c=sv('circle',{cx:fx[f]+20+(k%5)*40,cy:fy+20+Math.floor(k/5)*40,r:12,fill:'#fff8e8',stroke:'#1c4aa5','stroke-width':5},svg);if(nw)c.setAttribute('class','newdot')};
+ if(!v)return svg;
+ if(v.mode==='fill'){
+  const a=Math.min(v.a,10),need=Math.max(0,10-a),inF1=Math.min(v.b,need),rest=v.b-inF1;
+  for(let k=0;k<a;k++)A(0,k,false);
+  if(stage>=1)for(let k=0;k<inF1;k++)B(0,a+k,stage===1);
+  if(stage>=2)for(let k=0;k<rest&&k<10;k++)B(1,k,stage===2);
+ }else{
+  const la=stage<1&&v.la!=null?v.la:v.a,lb=stage<1&&v.lb!=null?v.lb:v.b;
+  for(let k=0;k<Math.min(la,10);k++)A(0,k,stage>=1&&v.la!=null&&k>=v.la);
+  for(let k=0;k<Math.min(lb,10);k++)B(1,k,stage>=1&&v.lb!=null&&k>=v.lb);
+ }
+ return svg}
+/* number line window: 0-20 for small numbers, otherwise a window of whole tens around the numbers */
+function nlWin(v){const pts=[];if(v){if(v.start!=null)pts.push(v.start);((v&&v.arcs)||[]).forEach(a=>pts.push(a.f,a.t))}
+ if(!pts.length||Math.max(...pts)<=20)return[0,20];
+ let lo=Math.floor(Math.min(...pts)/10)*10,hi=Math.ceil(Math.max(...pts)/10)*10;
+ if(hi-lo<20)hi=lo+20;
+ if(hi>100){hi=100;lo=Math.min(lo,80)}
+ return[lo,hi]}
+function nlSvg(v,stage){
+ const [lo,hi]=nlWin(v),span=hi-lo,U=600/span,X=n=>20+(n-lo)*U,Y=130;
+ const ts=span<=30?1:span<=60?5:10,bs=span<=20?5:10;
+ const svg=sv('svg',{viewBox:'0 0 640 190',class:'vsvg',role:'img','aria-label':`Tallinje från ${lo} till ${hi}`});
+ sv('line',{x1:X(lo),y1:Y,x2:X(hi),y2:Y,stroke:'#1b3a40','stroke-width':4,'stroke-linecap':'round'},svg);
+ const arcs=((v&&v.arcs)||[]).filter(a=>a.st<=stage);
+ const strongSet=new Set();
+ if(v&&v.start!=null)strongSet.add(v.start);
+ arcs.forEach((a,i)=>{strongSet.add(a.f);if(i<arcs.length-1||(v&&a.t!==v.ans))strongSet.add(a.t)});
+ const labels=new Map();
+ for(let n=lo;n<=hi;n+=bs)labels.set(n,false);
+ strongSet.forEach(n=>labels.set(n,true));
+ /* drop plain labels that sit too close to a strong one */
+ labels.forEach((st,n)=>{if(!st&&[...strongSet].some(m=>Math.abs(m-n)*U<26))labels.delete(n)});
+ /* the end of the last arc is the answer: its place on the line stays unlabelled */
+ if(v&&!strongSet.has(v.ans)&&(v.arcs||[]).some(a=>a.t===v.ans))labels.delete(v.ans);
+ for(let n=lo;n<=hi;n+=ts){const big=n%bs===0;sv('line',{x1:X(n),y1:Y-(big?13:8),x2:X(n),y2:Y+(big?13:8),stroke:'#1b3a40','stroke-width':big?4:2.5},svg)}
+ /* nudge two strong labels apart if they would touch */
+ const ls=[...labels.keys()].sort((a,b)=>a-b),off={};
+ for(let k=1;k<ls.length;k++){const gap=(ls[k]-ls[k-1])*U;if(gap<30&&labels.get(ls[k])&&labels.get(ls[k-1])){const d=(30-gap)/2;off[ls[k-1]]=(off[ls[k-1]]||0)-d;off[ls[k]]=(off[ls[k]]||0)+d}}
+ labels.forEach((strong,n)=>{const t=sv('text',{x:X(n)+(off[n]||0),y:170,'text-anchor':'middle','font-size':strong?26:21,fill:strong?'#1b3a40':'#4b6a70'},svg);t.textContent=String(n)});
+ if(v&&v.start!=null)sv('circle',{cx:X(v.start),cy:Y,r:9,fill:'#e8533a'},svg);
+ const cols=['#e8533a','#1c4aa5'];
+ arcs.forEach((a,i)=>{
+  const x0=X(a.f),x1=X(a.t),m=(x0+x1)/2,ht=Math.min(100,26+Math.abs(x1-x0)*7/30),cy=Y-2*ht;
+  const col=cols[i%2];
+  sv('path',{d:`M${x0} ${Y-8} Q${m} ${cy} ${x1} ${Y-12}`,fill:'none',stroke:col,'stroke-width':6,'stroke-linecap':'round',class:'arc',pathLength:1},svg);
+  const ang=Math.atan2((Y-12)-cy,x1-m),tipx=x1,tipy=Y-9,L=16,W=9;
+  const bx=tipx-L*Math.cos(ang),by=tipy-L*Math.sin(ang);
+  sv('polygon',{points:`${tipx},${tipy} ${bx+W*Math.sin(ang)},${by-W*Math.cos(ang)} ${bx-W*Math.sin(ang)},${by+W*Math.cos(ang)}`,fill:col},svg);
+  const txt=a.rv&&stage<a.rv?'?':a.l;
+  const t=sv('text',{x:m,y:Y-ht-12,'text-anchor':'middle','font-size':30,fill:col,stroke:'#fff8e8','stroke-width':5,'paint-order':'stroke'},svg);t.textContent=txt});
+ return svg}
+const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):nlSvg(v,stage);
+
+/* ---------- item pools ---------- */
+//#POOLS-START
+const A=(t,st)=>({t,st});
+function mk(o){const it=Object.assign({pre:'',story:'',op:null,hint:'Nästan! Titta på bilden och prova igen.',praise:['Rätt!']},o);
+ it.hs=Math.max(0,...it.steps.map(s=>s.st));it.label=(it.pre?it.pre+', ':'')+it.qtext;return it}
+const dblItem=n=>mk({isl:1,key:`${n}+${n}`,op:'+',a:n,b:n,qtext:`${n} + ${n} = ?`,ans:2*n,vis:{t:'tf',mode:'plain',a:n,b:n},
+ steps:[A(`${n} och ${n} är två lika grupper.`,0),A(`${n} + ${n} = ${2*n}. Det är en dubbel.`,0)],
+ hint:'Nästan! Tänk på dubbeln: två lika grupper.',
+ praise:[`Dubbeln ${n} + ${n} är ${2*n} - rätt!`,'Du kan dina dubblor!',`${n} och ${n} är termer, ${2*n} är summan.`]});
+const nearItem=(a,b)=>{const m=Math.min(a,b),M=Math.max(a,b);return mk({isl:1,key:`${a}+${b}`,op:'+',a,b,qtext:`${a} + ${b} = ?`,ans:a+b,vis:{t:'tf',mode:'plain',a,b,la:m,lb:m},
+ steps:[A(`Börja med dubbeln ${m} + ${m}. Den är ${2*m}.`,0),A(`${M} är ${m} och en till.`,1),A(`${2*m} + 1 = ${a+b}.`,1)],
+ hint:'Nästan! Börja med dubbeln och lägg till en till.',
+ praise:['Du tänkte dubbeln och en till!',`${a} och ${b} är termer, ${a+b} är summan.`,`Dubbeln ${m} + ${m} och en till - bra tänkt!`]})};
+const dubbeltItem=n=>mk({isl:2,key:`dubbelt ${n}`,qtext:`Dubbelt så många som ${n}?`,ans:2*n,vis:{t:'tf',mode:'plain',a:n,b:n,la:n,lb:0},
+ steps:[A(`Dubbelt betyder lika många en gång till. Här är ${n}.`,0),A(`${n} och ${n} till.`,1),A(`${n} + ${n} = ${2*n}. Dubbelt så många som ${n} är ${2*n}.`,1)],
+ hint:'Nästan! Dubbelt betyder lika många en gång till.',
+ praise:[`Dubbelt så många som ${n} är ${2*n} - rätt!`,'Du vet vad dubbelt betyder!',`${n} + ${n} = ${2*n}. Bra tänkt!`]});
+const halfItem=n=>{const q=n/2;return mk({isl:2,key:`hälften ${n}`,qtext:`Hälften av ${n}?`,ans:q,vis:{t:'tf',mode:'plain',a:q,b:q,la:0,lb:0},
+ steps:[A('Hälften betyder att vi delar i två lika stora grupper.',0),A(`${n} delas i två grupper med ${q} i varje.`,1),A(`Hälften av ${n} är ${q}, eftersom ${q} + ${q} = ${n}.`,1)],
+ hint:'Nästan! Hälften är två lika stora grupper.',
+ praise:[`Hälften av ${n} är ${q} - rätt!`,'Du delade i två lika delar!',`${q} + ${q} är ${n}, så hälften är ${q}.`]})};
+const addItem=(a,b)=>{const need=10-a,rest=b-need,s=a+b;return mk({isl:3,key:`${a}+${b}`,op:'+',a,b,qtext:`${a} + ${b} = ?`,ans:s,vis:{t:'tf',mode:'fill',a,b},
+ steps:[A(`${a} behöver ${need} för att bli 10.`,1),A(`${b} är ${need} och ${rest}.`,2),A(`10 + ${rest} = ${s}.`,2)],
+ hint:'Nästan! Fyll upp till tio först, med tiokamraten.',
+ praise:['Du gick via tio!',`Summan är ${s} - rätt!`,`${a} och ${b} är termer, ${s} är summan.`,`Bra! ${a} + ${need} + ${rest} blev ${s}.`]})};
+const subItem=(m,s)=>{const k=m-10,r=s-k,ans=m-s;return mk({isl:4,key:`${m}-${s}`,op:'-',a:m,b:s,qtext:`${m} - ${s} = ?`,ans,
+ vis:{t:'nl',start:m,arcs:[{f:m,t:10,l:`-${k}`,st:1},{f:10,t:ans,l:`-${r}`,st:2}]},
+ steps:[A(`Börja på ${m}. Gå tillbaka till 10. Det är ${k} steg.`,1),A(`${s} är ${k} och ${r}. Det är ${r} steg kvar.`,2),A(`10 - ${r} = ${ans}.`,2)],
+ hint:'Nästan! Gå tillbaka till tio först.',
+ praise:['Du gick tillbaka via tio!',`Differensen är ${ans} - rätt!`,`${m} och ${s} är termer, differensen är ${ans}.`,`Bra! ${m} - ${k} - ${r} blev ${ans}.`]})};
+const missItem=(a,b)=>{const c=a+b,cross=c>10;
+ const o={isl:5,key:`${a}+?=${c}`,qtext:`${a} + ? = ${c}`,ans:b,hint:'Nästan! Hoppa på tallinjen från det första talet.',
+  praise:['Du hoppade på tallinjen - rätt!',`Det saknade talet var ${b}!`,`Bra! ${a} + ${b} = ${c}.`]};
+ if(cross){o.vis={t:'nl',start:a,arcs:[{f:a,t:10,l:`+${10-a}`,st:1},{f:10,t:c,l:`+${c-10}`,st:2}]};
+  o.steps=[A(`Hoppa från ${a} upp till 10. Det är ${10-a} steg.`,1),A(`Hoppa vidare från 10 till ${c}. Det är ${c-10} steg.`,2),A(`${10-a} och ${c-10} är ${b}. Alltså ${a} + ${b} = ${c}.`,2)]}
+ else{o.vis={t:'nl',start:a,arcs:[{f:a,t:c,l:`+${b}`,st:0,rv:2}]};
+  o.steps=[A(`Hoppa från ${a} upp till ${c}. Hur många steg är det?`,0),A(`Det är ${b} steg, så ${a} + ${b} = ${c}.`,2)]}
+ return mk(o)};
+const famItem=(a,b,askA)=>{const c=a+b,sub=askA?a:b,ans=askA?b:a;return mk({isl:5,key:`fam${a}+${b}:${c}-${sub}`,pre:`${a} + ${b} = ${c}`,qtext:`${c} - ${sub} = ?`,ans,
+ vis:{t:'nl',start:a,arcs:[{f:a,t:c,l:`+${b}`,st:0},{f:c,t:ans,l:`-${sub}`,st:1}]},
+ steps:[A(`${a} och ${b} är termerna. ${c} är summan.`,0),A(`Ta bort ${sub} från ${c}. Gå ${sub} steg tillbaka.`,1),A(`${c} - ${sub} = ${ans}. Differensen är ${ans}.`,1)],
+ hint:'Nästan! Titta på tallinjen: hur långt är det tillbaka?',
+ praise:['Du använde talfamiljen - rätt!',`Differensen är ${ans}!`,`${a}, ${b} och ${c} hör ihop. Bra tänkt!`]})};
+/* island 6: bigger numbers up to 100 - go via the next ten, tens, doubles and halves */
+const tior=k=>k===1?'1 tia':k+' tior';
+const x6add=(a,b)=>{const need=10-a%10,rest=b-need,nt=a+need,ans=a+b;return mk({isl:6,key:`6:${a}+${b}`,op:'+',a,b,qtext:`${a} + ${b} = ?`,ans,
+ vis:{t:'nl',start:a,arcs:[{f:a,t:nt,l:`+${need}`,st:1},{f:nt,t:ans,l:`+${rest}`,st:2}]},
+ steps:[A(`Gå först till nästa tiotal. ${a} + ${need} = ${nt}.`,1),A(`${b} är ${need} och ${rest}. Det är ${rest} kvar att lägga till.`,2),A(`${nt} + ${rest} = ${ans}. Alltså ${a} + ${b} = ${ans}.`,2)],
+ hint:'Nästan! Gå först till nästa tiotal, och lägg sedan till resten.',
+ praise:['Du gick via tiotalet!',`Summan är ${ans} - rätt!`,`Bra! ${a} + ${need} + ${rest} blev ${ans}.`]})};
+const x6sub=(m,s)=>{const u=m%10,nt=m-u,r=s-u,ans=m-s;return mk({isl:6,key:`6:${m}-${s}`,op:'-',a:m,b:s,qtext:`${m} - ${s} = ?`,ans,
+ vis:{t:'nl',start:m,arcs:[{f:m,t:nt,l:`-${u}`,st:1},{f:nt,t:ans,l:`-${r}`,st:2}]},
+ steps:[A(`Gå först tillbaka till tiotalet. ${m} - ${u} = ${nt}.`,1),A(`${s} är ${u} och ${r}. Det är ${r} kvar att ta bort.`,2),A(`${nt} - ${r} = ${ans}. Alltså ${m} - ${s} = ${ans}.`,2)],
+ hint:'Nästan! Gå först tillbaka till tiotalet, och ta sedan bort resten.',
+ praise:['Du gick tillbaka via tiotalet!',`Differensen är ${ans} - rätt!`,`Bra! ${m} - ${u} - ${r} blev ${ans}.`]})};
+const x6ten=(a,t,plus)=>{const T=Math.floor(a/10),u=a%10,k=t/10,ans=plus?a+t:a-t,nT=plus?T+k:T-k,sg=plus?'+':'-';return mk({isl:6,key:`6:${a}${sg}${t}`,op:sg,a,b:t,qtext:`${a} ${sg} ${t} = ?`,ans,
+ vis:{t:'nl',start:a,arcs:[{f:a,t:ans,l:`${sg}${t}`,st:1}]},
+ steps:[A(`${a} är ${tior(T)} och ${u} ental.`,0),A(`${plus?'Lägg till':'Ta bort'} ${tior(k)}: ${T} ${sg} ${k} = ${tior(nT)}.`,1),A(`${tior(nT)} och ${u} ental är ${ans}. Alltså ${a} ${sg} ${t} = ${ans}.`,1)],
+ hint:'Nästan! Räkna tiotalen för sig. Entalen ändras inte.',
+ praise:['Du räknade tiotalen för sig!',`${a} ${sg} ${t} är ${ans} - rätt!`,'Entalen står kvar, tiotalen ändras. Bra tänkt!']})};
+const x6dbl=n=>{const T=Math.floor(n/10),u=n%10,t10=T*10,ans=2*n;return mk({isl:6,key:`6:dubbelt ${n}`,qtext:`Dubbelt av ${n}?`,ans,
+ steps:u===0?[A('Dubbelt betyder lika mycket en gång till.',0),A(`${n} är ${tior(T)}.`,0),A(`${tior(T)} + ${tior(T)} = ${tior(2*T)}. Dubbelt av ${n} är ${ans}.`,0)]
+  :[A('Dubbelt betyder lika mycket en gång till. Dela upp talet först.',0),A(`${n} är ${t10} och ${u}.`,0),A(`Dubbelt av ${t10} är ${2*t10}. Dubbelt av ${u} är ${2*u}.`,0),A(`${2*t10} + ${2*u} = ${ans}. Dubbelt av ${n} är ${ans}.`,0)],
+ hint:'Nästan! Ta dubbelt av tiotalen och dubbelt av entalen var för sig.',
+ praise:[`Dubbelt av ${n} är ${ans} - rätt!`,'Du delade upp talet och tog dubbelt!','Tiotal och ental var för sig - bra tänkt!']})};
+const x6half=n=>{const T=Math.floor(n/10),u=n%10,q=n/2;let steps;
+ if(u===0&&T%2===0)steps=[A('Hälften betyder att vi delar i två lika stora delar.',0),A(`${n} är ${tior(T)}.`,0),A(`Hälften av ${tior(T)} är ${tior(T/2)}. Hälften av ${n} är ${q}.`,0)];
+ else{const p1=T%2===0?T*10:(T-1)*10,p2=n-p1;steps=[A('Hälften betyder att vi delar i två lika stora delar. Dela upp talet först.',0),A(`${n} är ${p1} och ${p2}.`,0),A(`Hälften av ${p1} är ${p1/2}. Hälften av ${p2} är ${p2/2}.`,0),A(`${p1/2} + ${p2/2} = ${q}. Hälften av ${n} är ${q}.`,0)]}
+ return mk({isl:6,key:`6:hälften ${n}`,qtext:`Hälften av ${n}?`,ans:q,steps,
+ hint:'Nästan! Dela upp talet i tiotal och ental, och ta hälften av varje del.',
+ praise:[`Hälften av ${n} är ${q} - rätt!`,'Du delade upp talet och tog hälften!','Hälften av tiotalen och hälften av entalen - bra tänkt!']})};
+/* island 7: the missing number, up to 100. f = form: 'p?' k + ? = r, '?p' ? + k = r, 'm?' k - ? = r, '?m' ? - k = r */
+const MQ={'p?':(k,r)=>[`${k} + `,` = ${r}`],'?p':(k,r)=>['',` + ${k} = ${r}`],'m?':(k,r)=>[`${k} - `,` = ${r}`],'?m':(k,r)=>['',` - ${k} = ${r}`]};
+const MS={'p?':(k,r)=>`${k} plus vilket tal är ${r}?`,'?p':(k,r)=>`Vilket tal plus ${k} är ${r}?`,'m?':(k,r)=>`${k} minus vilket tal är ${r}?`,'?m':(k,r)=>`Vilket tal minus ${k} är ${r}?`};
+const miss7=(f,k,r)=>{const ans=f==='?m'?r+k:f==='m?'?k-r:r-k,miss=MQ[f](k,r);
+ const o={isl:7,key:`7:${f}${k}:${r}`,mf:f,ma:k,mc:r,miss,qtext:miss[0]+'?'+miss[1],spk:MS[f](k,r),ans,
+  praise:['Du hittade det saknade talet!',`Det saknade talet var ${ans} - rätt!`,'Du tänkte åt andra hållet - bra!']};
+ if(f==='p?'||f==='?p'){const tn=k%10===0?k+10:Math.ceil(k/10)*10,cross=tn<r;
+  const pre=f==='?p'?[A(`Talen får byta plats: ${qtextOf(f,k,r)} är samma sak som ${k} + ? = ${r}.`,0)]:[];
+  o.hint=f==='?p'?`Nästan! Talen får byta plats. Hoppa på tallinjen från ${k} upp mot ${r}.`:`Nästan! Hoppa på tallinjen från ${k} upp mot ${r}.`;
+  if(cross){o.vis={t:'nl',start:k,arcs:[{f:k,t:tn,l:`+${tn-k}`,st:1},{f:tn,t:r,l:`+${r-tn}`,st:2}]};
+   o.steps=pre.concat([A(`Hoppa från ${k} upp till ${tn}. Det är ${tn-k} steg.`,1),A(`Hoppa vidare från ${tn} till ${r}. Det är ${r-tn} steg.`,2),A(`${tn-k} + ${r-tn} = ${ans}. Du kan också räkna ${r} - ${k} = ${ans}.`,2)])}
+  else{o.vis={t:'nl',start:k,arcs:[{f:k,t:r,l:`+${ans}`,st:0,rv:2}]};
+   o.steps=pre.concat([A(`Hoppa från ${k} upp till ${r}. Hur många steg är det?`,0),A(`Det är ${ans} steg. Du kan också räkna ${r} - ${k} = ${ans}.`,2)])}}
+ else if(f==='m?'){const t=k%10===0?k-10:Math.floor(k/10)*10,cross=t>r;
+  o.hint=`Nästan! Hoppa tillbaka på tallinjen från ${k} till ${r}. Hur långt är det?`;
+  if(cross){o.vis={t:'nl',start:k,arcs:[{f:k,t:t,l:`-${k-t}`,st:1},{f:t,t:r,l:`-${t-r}`,st:2}]};
+   o.steps=[A(`Hoppa tillbaka från ${k} till ${t}. Det är ${k-t} steg.`,1),A(`Hoppa vidare från ${t} till ${r}. Det är ${t-r} steg.`,2),A(`${k-t} + ${t-r} = ${ans}. Du kan också räkna ${k} - ${r} = ${ans}.`,2)]}
+  else{o.vis={t:'nl',start:k,arcs:[{f:k,t:r,l:`-${ans}`,st:0,rv:2}]};
+   o.steps=[A(`Hoppa tillbaka från ${k} till ${r}. Hur många steg är det?`,0),A(`Det är ${ans} steg. Du kan också räkna ${k} - ${r} = ${ans}.`,2)]}}
+ else{const tn=r%10===0?r+10:Math.ceil(r/10)*10,cross=tn<ans;
+  o.hint=`Nästan! Tänk åt andra hållet: börja på ${r} och lägg till ${k}.`;
+  const intro=A(`Tänk åt andra hållet. ${r} är det som blir kvar. Börja på ${r} och lägg till ${k}.`,0);
+  if(cross){o.vis={t:'nl',start:r,arcs:[{f:r,t:tn,l:`+${tn-r}`,st:1},{f:tn,t:ans,l:`+${ans-tn}`,st:2}]};
+   o.steps=[intro,A(`Hoppa från ${r} upp till ${tn}. Det är ${tn-r} steg.`,1),A(`${k} är ${tn-r} och ${ans-tn}. Hoppa ${ans-tn} steg till.`,2),A(`${r} + ${k} = ${ans}. Alltså ${ans} - ${k} = ${r}.`,2)]}
+  else{o.vis={t:'nl',start:r,arcs:[{f:r,t:ans,l:`+${k}`,st:1}]};
+   o.steps=[intro,A(`Hoppa ${k} steg uppåt från ${r}.`,1),A(`${r} + ${k} = ${ans}. Alltså ${ans} - ${k} = ${r}.`,1)]}}
+ return mk(o)};
+function qtextOf(f,k,r){const m=MQ[f](k,r);return m[0]+'?'+m[1]}
+/* island 8: written column method (uppställning) */
+const colVal=c=>(c.h===''&&c.t===''&&c.o==='')?'':String(+((c.h||'0')+(c.t||'0')+(c.o||'0')));
+const col8=(op,a,b)=>{const u1=a%10,u2=b%10,t1=Math.floor(a/10),t2=Math.floor(b/10),plus=op==='+',ans=plus?a+b:a-b;
+ const o={isl:8,key:`8:${a}${op}${b}`,op,a,b,col:{op,a,b},qtext:`${a} ${op} ${b} = ?`,spk:`${a} ${plus?'plus':'minus'} ${b}. Ställ upp och räkna.`,ans};
+ if(plus){const so=u1+u2,c1=so>=10?1:0,st=t1+t2+c1,c2=st>=10;o.c1=c1;o.c2=c2?1:0;
+  const s0=c1?`Börja med entalen: ${u1} + ${u2} är ${so}. Skriv ${so%10} och sätt en minnessiffra 1 över tiotalen.`:`Börja med entalen: ${u1} + ${u2} är ${so}. Skriv ${so}.`;
+  o.hint=c1?s0:`Börja med entalen: ${u1} + ${u2}. Skriv svaret längst till höger. Sedan tar du tiotalen.`;
+  o.steps=[A(s0,0),A(`Tiotalen: ${t1} + ${t2}${c1?' + 1':''} är ${st}. `+(c2?`Skriv ${st%10} och sätt 1 i hundratalen.`:`Skriv ${st}.`),0),A(`Alltså ${a} + ${b} = ${ans}.`,0)];
+  o.praise=['Du ställde upp och räknade rätt!',c1?'Bra med minnessiffran!':'Entalen först, sedan tiotalen. Bra!',`${a} + ${b} är ${ans} - rätt!`]}
+ else{const bor=u1<u2,td=bor?t1-1-t2:t1-t2;o.bor=bor?1:0;
+  o.hint=bor?`Börja med entalen: ${u1} - ${u2} går inte. Växla en tia till tio ental, så blir det ${u1+10} - ${u2}. Räkna ut det först.`:`Börja med entalen: ${u1} - ${u2}. Skriv svaret längst till höger. Sedan tar du tiotalen.`;
+  o.steps=[A(bor?`Börja med entalen: ${u1} - ${u2} går inte. Växla en tia till tio ental: ${u1+10} - ${u2} = ${u1+10-u2}. Skriv ${u1+10-u2}.`:`Börja med entalen: ${u1} - ${u2} är ${u1-u2}. Skriv ${u1-u2}.`,0),
+   A(bor?`Tiotalen: en tia är växlad, så ${t1} - 1 = ${t1-1}. Sedan ${t1-1} - ${t2} = ${td}. Skriv ${td}.`:`Tiotalen: ${t1} - ${t2} är ${td}. Skriv ${td}.`,0),A(`Alltså ${a} - ${b} = ${ans}.`,0)];
+  o.praise=['Du ställde upp och räknade rätt!',bor?'Bra växlat!':'Entalen först, sedan tiotalen. Bra!',`${a} - ${b} är ${ans} - rätt!`]}
+ return mk(o)};
+/* warm-up items (island 0, known material) */
+const tioItem=a=>mk({isl:0,key:`w${a}+?=10`,qtext:`${a} + ? = 10`,ans:10-a,vis:{t:'tf',mode:'fill',a,b:10-a},
+ steps:[A(`${a} och ${10-a} är tiokamrater.`,1),A(`${a} + ${10-a} = 10.`,1)],hint:'Nästan! Tänk på tiokamraten.',praise:['Tiokamraterna kan du!',`${a} och ${10-a} blir 10 - rätt!`]});
+const wdblItem=n=>mk({isl:0,key:`w${n}+${n}`,qtext:`${n} + ${n} = ?`,ans:2*n,vis:{t:'tf',mode:'plain',a:n,b:n},
+ steps:[A(`${n} och ${n} är två lika grupper.`,0),A(`${n} + ${n} = ${2*n}.`,0)],hint:'Nästan! Två lika grupper.',praise:['Dubblorna sitter!',`${n} + ${n} är ${2*n} - rätt!`]});
+const tenItem=k=>mk({isl:0,key:`w10+${k}`,qtext:`10 + ${k} = ?`,ans:10+k,vis:{t:'tf',mode:'fill',a:10,b:k},
+ steps:[A(`Tio och ${k} till.`,2),A(`10 + ${k} = ${10+k}.`,2)],hint:`Nästan! Tio och sedan ${k} till.`,praise:['Tio och ental - du kan det!',`10 + ${k} är ${10+k} - rätt!`]});
+const stepItem=(a,d,plus)=>{const ans=plus?a+d:a-d,sg=plus?'+':'-';return mk({isl:0,key:`w${a}${sg}${d}`,qtext:`${a} ${sg} ${d} = ?`,ans,
+ vis:{t:'nl',start:a,arcs:[{f:a,t:ans,l:`${sg}${d}`,st:1}]},steps:[A(`Börja på ${a}.`,0),A(`Hoppa ${d} steg: ${a} ${sg} ${d} = ${ans}.`,1)],
+ hint:'Nästan! Hoppa på tallinjen.',praise:['Små hopp - du kan det!',`${a} ${sg} ${d} är ${ans} - rätt!`]})};
+/* an item may not show its own answer as a number in the hint or in any step before the last one */
+const leakFree=it=>{const q=(it.qtext.match(/\d+/g)||[]).map(Number);return [it.hint].concat(it.steps.slice(0,-1).map(x=>x.t)).every(t=>(t.match(/\d+/g)||[]).every(n=>+n!==it.ans||q.includes(+n)))};
+const takeOk=(arr,k,fn)=>{const out=[];for(const c of shuffle(arr)){if(out.length>=k)break;const it=fn(c);if(leakFree(it))out.push(it)}return out};
+const POOLS={
+ 1(){const r=[];for(let n=3;n<=10;n++)r.push(dblItem(n));for(let m=3;m<=9;m++){r.push(nearItem(m,m+1));r.push(nearItem(m+1,m))}return r},
+ 2(){const r=[];for(let n=2;n<=10;n++)r.push(dubbeltItem(n));for(let n=4;n<=20;n+=2)r.push(halfItem(n));return r},
+ 3(){const r=[];for(let a=2;a<=9;a++)for(let b=2;b<=9;b++)if(a+b>=11)r.push(addItem(a,b));return r},
+ 4(){const r=[];for(let m=11;m<=18;m++)for(let s=2;s<=9;s++)if(s>m%10&&m-s>=1)r.push(subItem(m,s));return r},
+ 5(){const r=[];for(let a=3;a<=9;a++)for(let b=3;b<=9;b++)if(a+b>=11)r.push(missItem(a,b));
+  for(let a=2;a<=6;a++)for(let b=2;b<=7;b++)if(a+b<=9)r.push(missItem(a,b));
+  for(let a=2;a<=9;a++)for(let b=2;b<=9;b++)if(a+b>=6&&a+b<=18){r.push(famItem(a,b,true));if(a!==b)r.push(famItem(a,b,false))}return r},
+ 6(){const r=[],ca=[],cs=[],tp=[],tm=[],hv=[],db=[];
+  for(let a=11;a<=99;a++){const u=a%10;if(!u)continue;for(let b=2;b<=9;b++){if(u+b>=11&&a+b<=100)ca.push([a,b]);if(u<b&&a-b>=10)cs.push([a,b])}
+   for(let t=20;t<=70;t+=10){if(a+t<=99)tp.push([a,t]);if(a-t>=10)tm.push([a,t])}}
+  for(let n=20;n<=98;n+=2)hv.push(n);for(let n=11;n<=50;n++)db.push(n);
+  r.push(...takeOk(ca,24,([a,b])=>x6add(a,b)),...takeOk(cs,24,([a,b])=>x6sub(a,b)),...takeOk(tp,10,([a,t])=>x6ten(a,t,true)),...takeOk(tm,10,([a,t])=>x6ten(a,t,false)),
+   ...takeOk(db,14,n=>x6dbl(n)),...takeOk(hv,26,n=>x6half(n)));return r},
+ 7(){const r=[],sm={'p?':[],'?p':[],'m?':[],'?m':[]},bg={'p?':[],'?p':[],'m?':[],'?m':[]};
+  for(let k=3;k<=12;k++)for(let d=2;d<=9;d++)if(k+d>=11&&k+d<=20){sm['p?'].push([k,k+d]);sm['?p'].push([k,k+d])}
+  for(let k=12;k<=20;k++)for(let d=2;d<=9;d++)if(k-d>=3)sm['m?'].push([k,k-d]);
+  for(let q=3;q<=12;q++)for(let k=2;k<=9;k++)if(q+k>=11&&q+k<=20)sm['?m'].push([k,q]);
+  for(let k=6;k<=79;k++)for(let d=6;d<=45;d++)if(k+d>20&&k+d<=100){bg['p?'].push([k,k+d]);bg['?p'].push([k,k+d])}
+  for(let k=25;k<=100;k++)for(let d=6;d<=45;d++)if(k-d>=5)bg['m?'].push([k,k-d]);
+  for(let q=5;q<=75;q++)for(let k=6;k<=40;k++)if(q+k>20&&q+k<=100)bg['?m'].push([k,q]);
+  for(const f of Object.keys(sm))r.push(...takeOk(sm[f],8,([k,q])=>miss7(f,k,q)),...takeOk(bg[f],14,([k,q])=>miss7(f,k,q)));return r},
+ 8(){const r=[],ac=[],an=[],sb=[],sn=[];
+  for(let a=11;a<=99;a++){if(a%10===0)continue;for(let b=11;b<=99;b++){if(b%10===0)continue;
+   if(a%10+b%10>=10)ac.push([a,b]);else an.push([a,b]);
+   if(a-b>=10){if(a%10<b%10)sb.push([a,b]);else sn.push([a,b])}}}
+  r.push(...takeOk(ac,24,([a,b])=>col8('+',a,b)),...takeOk(an,14,([a,b])=>col8('+',a,b)),...takeOk(sb,24,([a,b])=>col8('-',a,b)),...takeOk(sn,14,([a,b])=>col8('-',a,b)));return r}};
+const CACHE={};
+const poolFor=i=>CACHE[i]||(CACHE[i]=POOLS[i]());
+function warmItems(){const rest=[wdblItem(rnd(2,5)),tenItem(rnd(1,9)),rnd(0,1)?stepItem(rnd(3,8),rnd(1,2),true):stepItem(rnd(4,10),rnd(1,2),false)];
+ return [tioItem(rnd(1,9))].concat(shuffle(rest))}
+const ADDW=[(a,b)=>`Du har ${a} klistermärken. Du får ${b} till. Hur många klistermärken har du nu?`,
+ (a,b)=>`Det ligger ${a} kanelbullar på brickan. Du lägger dit ${b} till. Hur många kanelbullar är det nu?`,
+ (a,b)=>`Du har ${a} kulor. Din kompis ger dig ${b} kulor. Hur många kulor har du nu?`,
+ (a,b)=>`Det står ${a} böcker på hyllan. Du ställer dit ${b} böcker till. Hur många böcker står där nu?`,
+ (a,b)=>`Det sitter ${a} fåglar på taket. Det kommer ${b} fåglar till. Hur många fåglar sitter där nu?`];
+const SUBW=[(a,b)=>`Du har ${a} klistermärken. Du ger bort ${b}. Hur många klistermärken har du kvar?`,
+ (a,b)=>`Det ligger ${a} kanelbullar på brickan. Ni äter upp ${b}. Hur många kanelbullar är kvar?`,
+ (a,b)=>`Du har ${a} kulor. Du tappar ${b} kulor. Hur många kulor har du kvar?`,
+ (a,b)=>`Det står ${a} böcker på hyllan. Du tar ner ${b} böcker. Hur många står kvar?`,
+ (a,b)=>`Det sitter ${a} fåglar på taket. ${b} flyger iväg. Hur många är kvar?`];
+const MISSW={'p?':[(k,r)=>`Du har ${k} klistermärken. Du får några till. Nu har du ${r}. Hur många fick du?`,
+ (k,r)=>`Det ligger ${k} kulor i en burk. Du lägger i några till. Nu är det ${r} kulor. Hur många lade du i?`,
+ (k,r)=>`Det sitter ${k} fåglar på taket. Några fåglar kommer dit. Nu sitter det ${r} fåglar där. Hur många kom?`],
+ '?p':[(k,r)=>`Du har några klistermärken. Du får ${k} till. Nu har du ${r}. Hur många hade du från början?`,
+ (k,r)=>`Det ligger några kulor i en burk. Du lägger i ${k} till. Nu är det ${r} kulor. Hur många var det från början?`,
+ (k,r)=>`Det sitter några fåglar på taket. Det kommer ${k} fåglar till. Nu sitter det ${r} där. Hur många satt där först?`],
+ 'm?':[(k,r)=>`Du har ${k} kulor. Du tappar några. Nu har du ${r} kvar. Hur många tappade du?`,
+ (k,r)=>`Det ligger ${k} kanelbullar på brickan. Ni äter upp några. Det är ${r} kvar. Hur många åt ni?`,
+ (k,r)=>`Det sitter ${k} fåglar på taket. Några flyger iväg. Det är ${r} kvar. Hur många flög iväg?`],
+ '?m':[(k,r)=>`Du har några klistermärken. Du ger bort ${k}. Nu har du ${r} kvar. Hur många hade du från början?`,
+ (k,r)=>`Det ligger några kanelbullar på brickan. Ni äter upp ${k}. Det är ${r} kvar. Hur många låg där först?`,
+ (k,r)=>`Det sitter några fåglar på taket. ${k} flyger iväg. Det är ${r} kvar. Hur många satt där först?`]};
+const wordOf=b=>Object.assign({},b,{story:b.mf?pick(MISSW[b.mf])(b.ma,b.mc):pick(b.op==='+'?ADDW:SUBW)(b.a,b.b),qtext:'',pre:'',miss:null,spk:null,col:null,key:'ord:'+b.key,word:true,label:b.qtext.replace(' = ?','')+' (textuppgift)'});
+//#POOLS-END
+
+/* ---------- map ---------- */
+/* eight islands: two rows of four in landscape (1000x600), two columns of four in portrait (600x1000) */
+const PL=[null,[125,140],[375,140],[625,140],[875,140],[875,405],[625,405],[375,405],[125,405]];
+const PP=[null,[155,110],[445,135],[445,375],[155,350],[155,590],[445,615],[445,855],[155,830]];
+const SC_L=.82,SC_P=.9;
+let view='map',mapMsg='',mapAnim=null,S=null,R=null;
+function palm(x,y,s){return `<path d="M${x} ${y}q${6*s} ${-22*s} ${-2*s} ${-44*s}" fill="none" stroke="#8a5a2b" stroke-width="${6*s}" stroke-linecap="round"/><path d="M${x-2*s} ${y-44*s}q${-26*s} ${-6*s} ${-36*s} ${14*s}M${x-2*s} ${y-44*s}q${24*s} ${-10*s} ${38*s} ${8*s}M${x-2*s} ${y-44*s}q${-8*s} ${-24*s} ${-30*s} ${-24*s}M${x-2*s} ${y-44*s}q${10*s} ${-26*s} ${32*s} ${-20*s}" fill="none" stroke="#3f9b52" stroke-width="${9*s}" stroke-linecap="round"/>`}
+const rock=(x,y,s)=>`<ellipse cx="${x}" cy="${y+3*s}" rx="${15*s}" ry="${8*s}" fill="#7d6a58"/><ellipse cx="${x-2*s}" cy="${y}" rx="${13*s}" ry="${9*s}" fill="#a39280"/>`;
+function islandSvg(i,x,y,cur,sc){
+ const un=unlocked(i),st=starsFor(i),an=mapAnim&&mapAnim.isl===i?mapAnim:null;
+ let s=`<g class="isl${cur?' cur':''}${un?'':' locked'}" data-i="${i}" role="button" tabindex="0" aria-label="${ISLES[i]}, ${st} av 3 stjärnor${un?'':', låst'}">`;
+ s+=`<g transform="translate(${x} ${y}) scale(${sc||1}) translate(${-x} ${-y})">`;
+ s+=`<ellipse class="fr" cx="${x}" cy="${y+10}" rx="118" ry="78" fill="none" stroke="#f5b82e" stroke-width="7" opacity="0"/>`;
+ if(cur)s+=`<ellipse class="ring" cx="${x}" cy="${y+8}" rx="112" ry="70" fill="none" stroke="#ff7a5f" stroke-width="7" stroke-dasharray="3 14" stroke-linecap="round"/>`;
+ s+=`<ellipse cx="${x}" cy="${y+8}" rx="104" ry="64" fill="#5fd0c4" opacity=".5"/><ellipse cx="${x}" cy="${y+8}" rx="90" ry="54" fill="#9fe6d8" opacity=".6"/>`;
+ s+=`<ellipse cx="${x}" cy="${y+12}" rx="74" ry="44" fill="#dcbf80"/><ellipse cx="${x}" cy="${y}" rx="74" ry="44" fill="#f3dfae"/><ellipse cx="${x-14}" cy="${y-10}" rx="38" ry="17" fill="#fbefcb" opacity=".85"/>`;
+ if(an)s+=`<ellipse class="grow" cx="${x}" cy="${y}" rx="74" ry="44" fill="#8fd16a"/>`;
+ const d=[null,palm(x-18,y-4,1)+rock(x+34,y+10,1),rock(x-34,y+4,1)+rock(x+30,y+12,.8)+palm(x+6,y-6,.8),palm(x-4,y-4,1.1),rock(x-32,y+8,1)+rock(x+40,y,1.1)+`<path d="M${x+8} ${y+6}v-36" stroke="#8a5a2b" stroke-width="4"/><path d="M${x+8} ${y-30}l24 8-24 8z" fill="#ff7a5f"/>`,palm(x-30,y,.9)+palm(x+22,y-6,1)+rock(x+2,y+18,.7),
+  rock(x-42,y+8,.9)+rock(x+44,y+6,.9)+`<path d="M${x-44} ${y-2}q44 -34 88 0" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/><path d="M${x-30} ${y-14}v14M${x} ${y-20}v20M${x+30} ${y-14}v14" stroke="#8a5a2b" stroke-width="4"/>`,
+  `<path d="M${x} ${y+12}v-44" stroke="#8a5a2b" stroke-width="5"/><rect x="${x-24}" y="${y-60}" width="48" height="30" rx="6" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x}" y="${y-37}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">?</text>`+rock(x+40,y+12,.8)+rock(x-38,y+10,.7),
+  `<rect x="${x-14}" y="${y-54}" width="28" height="58" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><rect x="${x-14}" y="${y-32}" width="28" height="12" fill="#ff7a5f"/><path d="M${x-17} ${y-54}h34l-17 -18z" fill="#ff7a5f"/>`+rock(x-42,y+10,.9)+rock(x+38,y+12,.8)][i];
+ s+=d;
+ s+=`<circle cx="${x-70}" cy="${y-38}" r="21" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x-70}" y="${y-30}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">${i}</text>`;
+ for(let k=0;k<3;k++){const on=k<st,nw=an&&k>=an.from&&k<an.to;
+  s+=`<polygon class="${nw?'newstar':''}" style="${nw?`animation-delay:${.5+(k-an.from)*.4}s`:''}" points="${starPts(x-44+k*44,y+74,18)}" fill="${on?'#f5b82e':'rgba(255,248,232,.25)'}" stroke="${on?'#b9830a':'#fff8e8'}" stroke-width="3" stroke-linejoin="round"/>`}
+ s+=`<text class="lab" x="${x}" y="${y+122}">${ISLES[i]}</text>`;
+ if(!un)s+=`<ellipse cx="${x}" cy="${y+2}" rx="108" ry="68" fill="#cfeff0" opacity=".72"/><ellipse cx="${x-30}" cy="${y-20}" rx="60" ry="26" fill="#fff" opacity=".5"/><rect x="${x-16}" y="${y-4}" width="32" height="26" rx="5" fill="#1b3a40"/><path d="M${x-10} ${y-4}v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#1b3a40" stroke-width="5"/>`;
+ if(cur&&state.companion)s+=`<svg x="${x+26}" y="${y-98}" width="70" height="70" viewBox="0 0 100 100">${COMP_INNER[state.companion]}</svg>`;
+ return s+'</g></g>'}
+function mapSvg(land,cur){
+ const W=land?1000:600,H=land?600:1000,P=land?PL:PP;
+ let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med åtta öar">`;
+ s+=`<rect x="-1500" y="-1500" width="4000" height="4000" fill="#0e7480"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.7}" ry="${H*.66}" fill="#128a93"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.54}" ry="${H*.5}" fill="#17a0a2" opacity=".75"/>`;
+ for(let k=0;k<14;k++){const wx=(k*173+40)%W,wy=(k*257+60)%H;s+=`<path d="M${wx} ${wy}q15 -10 30 0t30 0" fill="none" stroke="#bfeee6" stroke-width="4" stroke-linecap="round" opacity=".4"/>`}
+ let rt=`M${P[1][0]} ${P[1][1]}`;for(let i=2;i<=N;i++){const a=P[i-1],b=P[i];rt+=` Q${(a[0]+b[0])/2+(land?0:30)} ${(a[1]+b[1])/2-(land?50:0)} ${b[0]} ${b[1]}`}
+ s+=`<path d="${rt}" fill="none" stroke="#fff8e8" stroke-width="7" stroke-dasharray="1 16" stroke-linecap="round" opacity=".75"/>`;
+ const cx=land?500:300,cy=land?285:480;
+ s+=`<g opacity=".55" transform="translate(${cx} ${cy}) scale(.8)"><circle r="30" fill="none" stroke="#fff8e8" stroke-width="3"/><path d="M0 -40v80M-40 0h80" stroke="#fff8e8" stroke-width="3"/><polygon points="0,-30 7,0 0,30 -7,0" fill="#fff8e8"/><text y="-46" text-anchor="middle" font-size="22" fill="#fff8e8" font-family="Baloo 2,system-ui,sans-serif" font-weight="700">N</text></g>`;
+ for(let i=1;i<=N;i++)s+=islandSvg(i,P[i][0],P[i][1],i===cur,land?SC_L:SC_P);
+ return svgEl(s+'</svg>')}
+function renderMap(){
+ view='map';
+ const land=innerWidth>innerHeight*1.1,cur=dayIsland();
+ if(!mapMsg)mapMsg=state.companion?'Hej! Redo för dagens pass?':'Välkommen till Matteöarna!';
+ const mapDiv=h('div',{class:'map'});mapDiv.append(mapSvg(land,cur));
+ mapDiv.querySelectorAll('.isl').forEach(g=>{const i=+g.dataset.i;const go=()=>onIsland(i);g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+ const top=h('header',{class:'m-top'},h('h1',{},'Matteöarna'),h('div',{class:'m-tools'},
+  h('button',{class:'btn quiet autoSw',type:'button',role:'switch','aria-checked':String(state.auto),onclick:()=>{state.auto=!state.auto;save();if(!state.auto&&TTS)try{speechSynthesis.cancel()}catch(e){}renderMap()}},'Läs upp automatiskt: '+(state.auto?'På':'Av')),
+  h('button',{class:'btn quiet',type:'button',onclick:openParents},'För vuxna')));
+ const bub=h('div',{class:'bubble',role:'status','aria-live':'polite'},h('p',{id:'mapmsg'},mapMsg),spkBtn(()=>mapMsg));
+ const bot=h('footer',{class:'m-bot'},state.companion?compNode(state.companion):null,bub,h('button',{class:'btn main',type:'button',onclick:()=>startSession()},'Starta dagens pass'));
+ app.replaceChildren(h('main',{class:'screen'},top,mapDiv,bot));
+ mapAnim=null}
+function showMap(msg,anim,speakIt){S=null;R=null;mapMsg=msg||'';mapAnim=anim||null;renderMap();if(!state.companion)openChooser();else if(speakIt&&mapMsg)auto(mapMsg)}
+function onIsland(i){
+ if(!unlocked(i)){mapMsg='Den ön ligger i dimma. Få två stjärnor på ön före, så öppnas den.';const m=document.getElementById('mapmsg');if(m)m.textContent=mapMsg;auto(mapMsg);return}
+ startSession(i)}
+function openChooser(){
+ if(document.getElementById('chooser'))return;
+ const box=h('div',{class:'choices'},Object.keys(COMPS).map(t=>h('button',{class:'choice',type:'button','aria-label':COMPS[t],onclick:()=>{
+  state.companion=t;save();ov.remove();mapMsg=`Hej! Jag är din ${COMPS[t].toLowerCase()}. Ska vi segla till första ön?`;renderMap();auto(mapMsg)}},compNode(t,'comp big'),h('span',{},COMPS[t]))));
+ const ov=h('div',{class:'overlay',id:'chooser',role:'dialog','aria-modal':'true','aria-label':'Välj en kompis'},h('div',{class:'panel'},h('h2',{},'Vem vill följa med dig?'),h('p',{},'Välj en kompis som seglar med dig mellan öarna.'),box));
+ document.body.append(ov);const f=ov.querySelector('button');if(f)f.focus()}
+
+/* ---------- parent view ---------- */
+function starsRow(n){const s=h('span',{class:'stars','aria-label':n+' av 3 stjärnor'});for(let k=0;k<3;k++)s.append(svgEl(`<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="${starPts(20,21,18)}" fill="${k<n?'#f5b82e':'#efe3c4'}" stroke="${k<n?'#b9830a':'#c9bb98'}" stroke-width="2.5" stroke-linejoin="round"/></svg>`));return s}
+function openParents(){
+ if(document.getElementById('parents'))return;
+ const body=h('div',{});
+ const draw=()=>{
+  body.replaceChildren();
+  for(let i=1;i<=N;i++){const l=state.stats[i].last,p=l.length?Math.round(100*l.reduce((a,b)=>a+b,0)/l.length)+' %':'inga svar än';
+   body.append(h('div',{class:'row'},h('b',{},`${i}. ${ISLES[i]}`),h('span',{},`${state.stats[i].n} svar, ${p} rätt på första försöket (senaste ${l.length})`),starsRow(starsFor(i))))}
+  body.append(h('h3',{},`Pass: ${state.sessions.length} st`));
+  const last=state.sessions.slice(-10).reverse();
+  body.append(h('p',{},last.length?'Senaste datum: '+last.join(', '):'Inga pass än.'));
+  body.append(h('h3',{},'Tar längst tid just nu'));
+  const sl=Object.keys(state.times).map(k=>state.times[k]).filter(m=>m.ms.length).sort((a,b)=>median(b.ms)-median(a.ms)).slice(0,6);
+  if(!sl.length)body.append(h('p',{},'Inga tider än.'));
+  sl.forEach(m=>body.append(h('div',{class:'row'},h('span',{},m.t),h('b',{},secs(median(m.ms))+(m.ms.length>1?` (${m.ms.length} gånger)`:'')))));
+  body.append(h('p',{class:'note'},'Tiden räknas från att frågan är uppläst tills hon svarar rätt på första försöket. Fel svar och genomgångar räknas inte. Hon ser ingen klocka själv. Ett pass öppnar nästa ö direkt bara om hon svarar rätt på allt och oftast inom 6 sekunder. På Uppställningens ö räcker det att allt blir rätt direkt, tiden räknas inte där.'));
+  body.append(h('h3',{},'Oftast missade uppgifter'));
+  const ms=Object.keys(state.missed).map(k=>state.missed[k]).sort((a,b)=>b.n-a.n).slice(0,5);
+  if(!ms.length)body.append(h('p',{},'Inga än.'));
+  ms.forEach(m=>body.append(h('div',{class:'row'},h('span',{},m.t),h('b',{},m.n+' gånger'))));
+  body.append(h('p',{class:'note'},'Framstegen sparas bara på den här enheten.'));
+  const act=h('div',{class:'actions'});
+  const reset=h('button',{class:'btn small',type:'button',onclick:()=>{act.replaceChildren(h('p',{},'Vill du verkligen nollställa allt? Det går inte att ångra.'),
+    h('button',{class:'btn small',type:'button',style:'background:#ffd9cf',onclick:()=>{state=blank();save();ov.remove();showMap('Nu börjar vi om!')}},'Ja, nollställ allt'),
+    h('button',{class:'btn small',type:'button',onclick:draw},'Nej, behåll'))}},'Nollställ allt');
+  const openBtn=h('button',{class:'btn small',type:'button',onclick:()=>{state.allOpen=!state.allOpen;save();draw()}},state.allOpen?'Lås öarna igen (de öppnas när hon klarar dem)':'Lås upp alla öar');
+  body.append(h('p',{class:'note'},state.allOpen?'Alla öar är upplåsta. Hon kan trycka på vilken ö som helst på kartan.':'Öarna öppnas en i taget. Klarar hon ett pass med allt rätt direkt öppnas nästa ö på en gång.'));
+  act.append(openBtn,reset,h('button',{class:'btn main',type:'button',style:'min-height:48px;font-size:20px',onclick:()=>ov.remove()},'Stäng'));
+  body.append(act)};
+ const ov=h('div',{class:'overlay',id:'parents',role:'dialog','aria-modal':'true','aria-label':'För vuxna'},h('div',{class:'panel'},h('h2',{},'För vuxna'),body));
+ draw();document.body.append(ov)}
+
+/* ---------- session ---------- */
+function startSession(forced){
+ const isl=forced||dayIsland(),used=new Set();
+ const takeFrom=(pool,n)=>{const out=[];for(const it of shuffle(pool)){if(out.length>=n)break;if(used.has(it.key))continue;used.add(it.key);out.push(it)}return out};
+ const warm=warmItems();warm.forEach(w=>used.add(w.key));
+ const main=takeFrom(poolFor(isl),8).map((it,k)=>k<2?Object.assign({},it,{guided:true}):it);
+ const mix=[];const islands=[];for(let i=1;i<=isl;i++)islands.push(i);
+ const wp=[];[1,3,4,6,7].filter(i=>i<=isl).forEach(i=>poolFor(i).forEach(it=>{if((it.op||it.mf)&&!used.has(it.key)&&!used.has('ord:'+it.key))wp.push(it)}));
+ const wpHi=wp.filter(it=>it.isl>=6);
+ if(wp.length){const b=pick(isl>=6&&wpHi.length&&Math.random()<.7?wpHi:wp);const w=wordOf(b);used.add(w.key);used.add(b.key);mix.push(w)}
+ let guard=0;while(mix.length<4&&guard++<60){const it=pick(poolFor(pick(islands)));if(used.has(it.key))continue;used.add(it.key);mix.push(it)}
+ const mixed=shuffle(mix);
+ const before={};for(let i=1;i<=N;i++)before[i]=starsFor(i);
+ S={isl,phases:[{k:'warm',name:'Värm upp',items:warm},{k:'main',name:'Dagens ö',items:main},{k:'mix',name:'Blandat',items:mixed}],p:0,i:0,before,unl:Array.from({length:N},(_,k)=>unlocked(k+1)),mainOk:0,mainN:0,mainMs:[],lp:'',drawOpen:false};
+ buildSession();showItem()}
+const SHAPES=['<circle cx="20" cy="20" r="14"/>','<rect x="7" y="7" width="26" height="26" rx="6"/>','<polygon points="20,5 35,33 5,33"/>',`<polygon points="${starPts(20,21,17)}"/>`];
+function buildSession(){
+ R={};
+ R.prog=SHAPES.map((sh,k)=>h('li',{'aria-hidden':'true'},svgEl(`<svg viewBox="0 0 40 40">${sh}</svg>`)));
+ R.phase=h('span',{class:'phase'});R.count=h('span',{class:'count'});
+ const top=h('header',{class:'s-top'},h('button',{class:'btn quiet',type:'button','aria-label':'Till kartan',onclick:()=>showMap('Välkommen tillbaka! Du kan alltid fortsätta senare.')},icon('home'),'Kartan'),h('ol',{class:'prog'},R.prog),R.phase,R.count);
+ R.story=h('p',{class:'story'});R.pre=h('p',{class:'pre'});R.qnum=h('p',{class:'qnum'});R.colbox=h('div',{class:'colbox',hidden:true});R.vis=h('div',{class:'vis'});
+ R.pic=h('button',{class:'btn small',type:'button',onclick:()=>{if(!S||!S.item)return;drawVisual(S.item,Math.min(1,S.item.hs));R.pic.hidden=true}},icon('eye'),'Visa bild');
+ R.drawBtn=h('button',{class:'btn small',type:'button','aria-pressed':'false',onclick:toggleDraw},icon('pencil'),'Rita');
+ R.fbText=h('p',{});
+ R.step=h('button',{class:'btn main',type:'button',onclick:stepNext},'Nästa steg');
+ R.fb=h('div',{class:'fb',role:'status','aria-live':'polite'},state.companion?compNode(state.companion):null,R.fbText,spkBtn(()=>R.fbText.textContent));
+ const q=h('section',{class:'qcard'},h('div',{class:'q-head'},h('span',{class:'phase',style:'opacity:.7'},'Uppgift'),spkBtn(()=>qSpoken(S&&S.item))),R.story,R.pre,R.qnum,R.colbox,R.vis,h('div',{class:'tools'},R.pic,R.drawBtn),R.fb);
+ R.abox=h('div',{class:'abox','aria-label':'Ditt svar'});
+ R.keys=h('div',{class:'keys'},[1,2,3,4,5,6,7,8,9].map(n=>h('button',{class:'key',type:'button',onclick:()=>typeDigit(String(n))},String(n))),
+  h('button',{class:'key del',type:'button',onclick:delKey},'Sudda'),
+  h('button',{class:'key',type:'button',onclick:()=>typeDigit('0')},'0'),
+  h('button',{class:'key go',type:'button',onclick:submit},'Klar'));
+ R.next=h('button',{class:'btn main',type:'button',onclick:nextItem},'Nästa');
+ const ans=h('section',{class:'answer'},R.abox,R.keys,R.step,R.next);
+ buildDraw();
+ R.play=h('div',{class:'play'},q,R.draw,ans);
+ app.replaceChildren(h('main',{class:'screen'},top,R.play));view='session'}
+const qSpoken=it=>!it?'':it.story?it.story:it.spk?it.spk:(it.pre?it.pre+'. ':'')+it.qtext;
+function setProg(){R.prog.forEach((li,k)=>{li.className=k<S.p?'done':k===S.p?'cur':''})}
+function showInput(){
+ const it=S&&S.item;
+ if(it&&it.col){renderCol();return}
+ R.abox.textContent=S.input;
+ if(R.hole)R.hole.textContent=S.input||'?'}
+/* written column method: S.cols holds one digit per column, S.act is the active box ('o','t','h' or 'c' for the carry mark), S.mk the help marks */
+function renderCol(){
+ const it=S.item,c=it.col,plus=c.op==='+',dg=(n,p)=>{const t=String(n);return t.length>p?t[t.length-1-p]:''};
+ const t1=+dg(c.a,1),cells=[];
+ const box=k=>h('button',{class:'abx'+(S.act===k?' act':''),type:'button','aria-label':{h:'Svar, hundratal',t:'Svar, tiotal',o:'Svar, ental'}[k]+(S.cols[k]?', '+S.cols[k]:', tom'),onclick:()=>{if(!S||S.done)return;S.act=k;renderCol()}},S.cols[k]);
+ /* row 1: help marks */
+ cells.push(h('span',{}),h('span',{}));
+ cells.push(plus?h('button',{class:'mk'+(S.act==='c'?' act':''),type:'button','aria-label':'Minnessiffra över tiotalen'+(S.mk.c?', '+S.mk.c:''),onclick:()=>{if(!S||S.done)return;S.act='c';renderCol()}},S.mk.c)
+  :h('span',{class:'mk note','aria-hidden':'true'},S.mk.b?String(t1-1):''));
+ cells.push(plus?h('span',{}):h('span',{class:'mk note small','aria-hidden':'true'},S.mk.b?'+10':''));
+ /* row 2: top number */
+ cells.push(h('span',{}),h('span',{class:'dg'},dg(c.a,2)));
+ cells.push(plus?h('span',{class:'dg'},dg(c.a,1)):h('button',{class:'dg tap'+(S.mk.b?' cross':''),type:'button','aria-pressed':String(S.mk.b),'aria-label':'Växla en tia till tio ental. Tryck på tiotalet för att stryka över det.',onclick:()=>{if(!S||S.done)return;S.mk.b=!S.mk.b;renderCol()}},dg(c.a,1)));
+ cells.push(h('span',{class:'dg'},dg(c.a,0)));
+ /* row 3: bottom number */
+ cells.push(h('span',{class:'dg op'},plus?'+':'\u2212'),h('span',{class:'dg'},dg(c.b,2)),h('span',{class:'dg'},dg(c.b,1)),h('span',{class:'dg'},dg(c.b,0)));
+ cells.push(h('span',{class:'rule'}));
+ /* row 4: answer boxes */
+ cells.push(h('span',{}),plus?box('h'):h('span',{}),box('t'),box('o'));
+ cells.push(h('span',{}),h('span',{class:'lbl','aria-hidden':'true'},plus?'hundratal':''),h('span',{class:'lbl','aria-hidden':'true'},'tiotal'),h('span',{class:'lbl','aria-hidden':'true'},'ental'));
+ R.colbox.replaceChildren(h('div',{class:'colw',role:'group','aria-label':`Uppställning: ${c.a} ${plus?'plus':'minus'} ${c.b}`},cells))}
+function nextAct(){const c=S.item.col;return S.act==='o'?'t':S.act==='t'?(c.op==='+'?'h':'t'):S.act==='c'?'t':'h'}
+function colType(d){
+ if(S.act==='c')S.mk.c=d;else S.cols[S.act]=d;
+ S.act=nextAct();S.input=colVal(S.cols);showInput()}
+function delKey(){
+ if(!S||S.done)return;
+ if(S.item.col){
+  if(S.act==='c'){S.mk.c=''}
+  else if(S.cols[S.act]!=='')S.cols[S.act]='';
+  else{const left=S.act==='h'?'t':S.act==='t'?'o':'o';S.act=left;S.cols[left]=''}
+  S.input=colVal(S.cols);showInput();return}
+ S.input=S.input.slice(0,-1);showInput()}
+function resetInput(){S.input='';if(S.item&&S.item.col){S.cols={h:'',t:'',o:''};S.act='o'}showInput()}
+function fb(t,sp){R.fbText.textContent=t;if(sp)auto(t)}
+function drawVisual(it,stage){const v=buildVisual(it.vis&&Object.assign({ans:it.ans},it.vis),stage);R.vis.replaceChildren();if(v){R.vis.append(v);R.vis.hidden=false}else R.vis.hidden=true}
+const INTRO=['Först värmer vi upp med sånt du kan.',null,'Nu blandar vi lite.'];
+function showItem(){
+ const ph=S.phases[S.p],it=ph.items[S.i];
+ S.item=it;S.attempt=0;S.input='';S.cols={h:'',t:'',o:''};S.act='o';S.mk={c:'',b:false};S.walk=null;S.done=false;S.t0=Date.now();S.tReset=!!state.auto;
+ setProg();R.phase.textContent=ph.name;R.count.textContent=`Fråga ${S.i+1} av ${ph.items.length}`;
+ R.story.textContent=it.story;R.story.hidden=!it.story;R.pre.textContent=it.pre;R.pre.hidden=!it.pre;
+ if(it.miss){R.hole=h('span',{class:'hole'},'?');R.qnum.replaceChildren(it.miss[0],R.hole,it.miss[1])}else{R.hole=null;R.qnum.textContent=it.qtext}
+ R.qnum.hidden=!it.qtext||!!it.col;R.colbox.hidden=!it.col;R.colbox.replaceChildren();
+ R.vis.replaceChildren();R.vis.hidden=true;R.pic.hidden=!it.vis;
+ R.next.hidden=true;R.step.hidden=true;R.keys.hidden=false;R.abox.hidden=!!it.col;showInput();
+ R.next.textContent=(S.p===S.phases.length-1&&S.i===ph.items.length-1)?'Till kartan':'Nästa';
+ clearDraw();
+ const intro=S.i===0?(S.p===1?`Nu till ${ISLES[S.isl]}!`:INTRO[S.p]):null;
+ if(it.guided){startWalk(true,qSpoken(it));return}
+ fb(intro?intro+' Skriv svaret och tryck Klar.':'Skriv svaret och tryck Klar.',false);
+ auto(qSpoken(it))}
+function startWalk(guided,pre){S.walk={i:0,n:guided?S.item.steps.length-1:S.item.steps.length,guided};renderWalk(pre)}
+function renderWalk(pre){
+ const w=S.walk,st=S.item.steps[w.i],last=w.i>=w.n-1;
+ drawVisual(S.item,st.st);R.pic.hidden=true;
+ const prompt=last?(w.guided?' Nu är det din tur. Skriv svaret!':' Skriv svaret själv.'):'';
+ R.fbText.textContent=st.t+prompt;
+ auto((pre?pre+' ':'')+st.t+prompt);
+ R.step.hidden=last;R.keys.hidden=!last;R.abox.hidden=!last||!!S.item.col;if(last)showInput()}
+function stepNext(){if(!S||!S.walk)return;S.walk.i++;renderWalk()}
+function typeDigit(d){if(!S||S.done)return;if(S.walk&&S.walk.i<S.walk.n-1)return;
+ if(S.item.col){colType(d);return}
+ if(S.input.length>=3)return;S.input+=d;showInput()}
+function record(it,ok){
+ if(it.isl>0&&!it.guided){const s=state.stats[it.isl];s.n++;s.last.push(ok?1:0);if(s.last.length>20)s.last.shift()}
+ if(!ok&&it.isl>0){const k=it.key,m=state.missed[k]||(state.missed[k]={t:it.label||it.qtext,n:0});m.n++}
+ save()}
+function praise(it){const o=it.praise.filter(x=>x!==S.lp),p=pick(o.length?o:it.praise);S.lp=p;return p}
+function submit(){
+ if(!S||S.done)return;
+ if(S.walk&&S.walk.i<S.walk.n-1)return;
+ if(S.input===''){fb('Skriv ett tal först, så trycker du på Klar.');return}
+ const it=S.item,v=+S.input;
+ if(v===it.ans){
+  S.done=true;const first=S.attempt===0;
+  if(first)record(it,true);
+  if(first&&!it.guided){const ms=Date.now()-S.t0;if(ms>0&&ms<120000){const k=it.key,m=state.times[k]||(state.times[k]={t:it.label||it.qtext,ms:[]});m.ms.push(ms);if(m.ms.length>5)m.ms.shift();save();if(S.p===1)S.mainMs.push(ms)}}
+  if(S.p===1&&!it.guided){S.mainN++;if(first)S.mainOk++}
+  const msg=first?praise(it):pick(['Nu stämmer det! Bra att du försökte igen.','Så ja! Du rättade dig själv.','Nu fick du det! Bra jobbat.']);
+  R.keys.hidden=true;R.step.hidden=true;R.next.hidden=false;R.pic.hidden=true;fb(msg,true);R.next.focus();
+ }else{
+  resetInput();
+  if(S.attempt===0){record(it,false);S.attempt=1;fb(it.hint+' Prova igen.',true);drawVisual(it,Math.min(1,it.hs));R.pic.hidden=true}
+  else if(S.attempt===1){S.attempt=2;startWalk(false,'Vi går igenom det steg för steg.')}
+  else{S.attempt++;fb('Nästan! Titta på sista steget, så hittar du svaret.',true)}}}
+function nextItem(){
+ S.i++;
+ if(S.i>=S.phases[S.p].items.length){S.p++;S.i=0;if(S.p>=S.phases.length){finish();return}}
+ showItem()}
+function finish(){
+ state.sessions.push(today());if(state.sessions.length>200)state.sessions=state.sessions.slice(-200);save();
+ const isl=S.isl,from=S.before[isl];
+ if(S.mainN>=6&&S.mainOk===S.mainN&&(isl===8||median(S.mainMs)<=FAST_MS)&&!state.fast[isl]){state.fast[isl]=true;save()}
+ const to=starsFor(isl);
+ let msg=`Bra jobbat! Du har övat på ${ISLES[isl]} i dag.`+(S.mainOk>0?` ${S.mainOk} rätt direkt!`:'');
+ if(to>from)msg+=' Du fick en ny stjärna!';
+ const nu=Array.from({length:N},(_,k)=>k+1).find(i=>unlocked(i)&&!S.unl[i-1]);
+ if(nu)msg+=` Nu är ${ISLES[nu]} öppen!`;
+ showMap(msg,{isl,from,to},true)}
+document.addEventListener('keydown',e=>{
+ if(view!=='session'||!S||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(/^[0-9]$/.test(e.key)&&document.activeElement.tagName!=='BUTTON')typeDigit(e.key);
+ else if(e.key==='Backspace'&&!S.done)delKey();
+ else if(e.key==='Enter'&&document.activeElement.tagName!=='BUTTON'){if(S.done)nextItem();else submit()}});
+
+/* ---------- drawing pad ---------- */
+const pad={strokes:[],cur:null,color:'#1b3a40'};
+function buildDraw(){
+ const cv=h('div',{class:'cv'}),guide=h('div',{});guide.style.cssText='position:absolute;inset:0';
+ const canvas=h('canvas',{'aria-label':'Ritfält'});
+ cv.append(guide,canvas);
+ const setGuide=g=>{guide.replaceChildren();if(g==='tf'){const s=tfSvg(null,0);s.setAttribute('class','guide');s.setAttribute('preserveAspectRatio','xMidYMid meet');guide.append(s)}
+  else if(g==='nl'){const s=nlSvg(null,0);s.setAttribute('class','guide');s.setAttribute('preserveAspectRatio','xMidYMid meet');guide.append(s)}
+  gbtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)))};
+ const gbtns=[['','Tomt'],['tf','Tiorutor'],['nl','Tallinje']].map(([g,t])=>h('button',{class:'chip',type:'button','data-g':g,'aria-pressed':String(g===''),onclick:()=>setGuide(g)},t));
+ const cols=[['#1b3a40','Mörk penna'],['#d6452e','Röd penna'],['#1c4aa5','Blå penna']];
+ const sws=cols.map(([c,n])=>{const b=h('button',{class:'sw',type:'button','aria-label':n,'aria-pressed':String(c===pad.color),onclick:()=>{pad.color=c;sws.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}});b.style.background=c;return b});
+ R.draw=h('section',{class:'drawbox',hidden:true,'aria-label':'Ritfält'},h('div',{class:'dtools'},gbtns,sws,h('button',{class:'chip',type:'button',onclick:()=>{pad.strokes=[];redraw()}},'Sudda allt')),cv);
+ R.canvas=canvas;R.cv=cv;
+ const pos=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ canvas.addEventListener('pointerdown',e=>{e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);pad.cur={c:pad.color,p:[p,[p[0]+.0005,p[1]]]};pad.strokes.push(pad.cur);redraw()});
+ canvas.addEventListener('pointermove',e=>{if(!pad.cur)return;e.preventDefault();pad.cur.p.push(pos(e));redraw()});
+ const end=()=>{pad.cur=null};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
+ if('ResizeObserver' in window)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit)}
+function fit(){const c=R&&R.canvas;if(!c)return;const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);redraw()}
+function redraw(){const c=R&&R.canvas;if(!c)return;const x=c.getContext('2d');if(!x)return;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.lineCap='round';x.lineJoin='round';x.lineWidth=5*(window.devicePixelRatio||1);
+ pad.strokes.forEach(s=>{x.strokeStyle=s.c;x.beginPath();s.p.forEach((q,k)=>{const px=q[0]*c.width,py=q[1]*c.height;k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()})}
+function clearDraw(){pad.strokes=[];pad.cur=null;redraw()}
+function toggleDraw(){S.drawOpen=!S.drawOpen;R.draw.hidden=!S.drawOpen;R.play.classList.toggle('has-draw',S.drawOpen);R.drawBtn.setAttribute('aria-pressed',String(S.drawOpen));requestAnimationFrame(fit)}
+
+/* ---------- boot ---------- */
+let lastLand=null;
+window.addEventListener('resize',()=>{if(view==='map'&&!document.getElementById('chooser')&&!document.getElementById('parents')){const l=innerWidth>innerHeight*1.1;if(l!==lastLand){lastLand=l;renderMap()}}});
+function start(data){
+ const a=norm(loadStore()),b=norm(data);
+ state=total(b)>total(a)?b:a;
+ lastLand=innerWidth>innerHeight*1.1;
+ showMap('',null,false)}
+window.claude?.hot?.snapshot?.(()=>state);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
