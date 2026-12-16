@@ -142,6 +142,31 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
   .cv{min-height:320px}
 }
 
+/* calm mode, choices, clock */
+.qnum.sm{font-size:clamp(26px,5.4vw,40px);line-height:1.2}
+.chgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.cbtn{min-height:84px;border:4px solid #b9d8d1;border-radius:20px;background:#fff;color:var(--ink);font-family:inherit;font-weight:700;font-size:clamp(22px,5vw,32px);line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;box-shadow:0 4px 0 #cdbf9a;overflow-wrap:anywhere}
+.cbtn svg{width:100%;max-width:120px;height:auto;display:block}
+.cbtn .cl9{font-size:16px;line-height:1.1;text-align:center}
+.cbtn.ok{border-color:var(--sea);background:#d7efe9}
+.cbtn.tried{opacity:.45;border-style:dashed}
+.chgrid.words{grid-template-columns:1fr}
+.chgrid.words .cbtn{min-height:64px;font-size:26px;overflow-wrap:normal}
+.clkbox{display:flex;justify-content:center}
+.clk{touch-action:none;-webkit-user-select:none;user-select:none}
+.vis svg.clk{max-width:320px}
+.clkbox svg{width:100%;max-width:340px;height:auto;margin:10px auto 0;display:block;cursor:grab}
+.pbox{display:grid;gap:10px;margin-top:12px}
+.pbox .btn{min-height:72px;font-size:clamp(22px,4.4vw,28px);width:100%}
+.moodgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.mood{min-height:112px;border:4px solid #b9d8d1;border-radius:22px;background:#fff;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 2px;font-weight:700;font-size:18px;box-shadow:0 4px 0 #cdbf9a}
+.mood svg{width:64px;height:64px}
+.fcs{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.skip{background:#efe3c4}
+.play.pausing .qcard,.play.pausing .answer{display:none}
+.play.pausing{grid-template-columns:minmax(0,1fr)}
+.play.pausing .cv{min-height:50vh}
+
 /* ten-frames and number line */
 .vsvg .newdot{animation:pop .6s ease-out both;transform-box:fill-box;transform-origin:center}
 .vsvg .arc{stroke-dasharray:1;animation:draw .9s ease-out both}
@@ -154,7 +179,7 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
 <script>
 {
 const KEY='matteoarna.v1';
-const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö'];
+const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö','Klockans ö'];
 const N=ISLES.length-1;
 const COMPS={sjostjarna:'Sjöstjärna',val:'Val',skoldpadda:'Sköldpadda'};
 const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
@@ -171,8 +196,41 @@ function svgEl(str){const t=document.createElement('template');t.innerHTML=str.t
 const NS='http://www.w3.org/2000/svg';
 function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 const NW=['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv','tretton','fjorton','femton','sexton','sjutton','arton','nitton','tjugo'];
-const say=s=>s.replace(/([=+-]) \?/g,'$1 hur mycket').replace(/\d+/g,n=>NW[+n]??n).replace(/ \+ /g,' plus ').replace(/ - /g,' minus ').replace(/ = /g,' är lika med ');
+const say=s=>timeWords(s).replace(/([=+-]) \?/g,'$1 hur mycket').replace(/\d+/g,n=>NW[+n]??n).replace(/ \+ /g,' plus ').replace(/ - /g,' minus ').replace(/ = /g,' är lika med ');
 function starPts(cx,cy,r){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1))}return p.join(' ')}
+
+/* ---------- logic that works without a screen (tested in Node) ---------- */
+//#LOGIC-START
+const HELPS=['hint','pic','draw','walk','pause'];
+const MOODS=['glad','okej','trott','arg'];
+const hourWord=n=>n<=20?NW[n]:['tjugoett','tjugotvå','tjugotre','tjugofyra'][n-21];
+const h12=h=>((h%12)||12);
+const p2=n=>String(n).padStart(2,'0');
+const dig=(h,m)=>p2(h)+':'+p2(m);
+/* a time as it is said in Swedish: 07:00 sju, 04:30 halv fem, 04:15 kvart över fyra, 04:45 kvart i fem */
+function timeSay(h,m){
+ if(m===0)return h===0?'midnatt':hourWord(h);
+ if(m===15)return 'kvart över '+NW[h12(h)];
+ if(m===30)return 'halv '+NW[h12(h+1)];
+ if(m===45)return 'kvart i '+NW[h12(h+1)];
+ return hourWord(h)+' '+(m<=20?NW[m]:String(m))}
+const timeWords=s=>s.replace(/\b(\d{1,2}):(\d\d)\b/g,(x,a,b)=>+a<24&&+b<60?timeSay(+a,+b):x);
+/* lock-up: two first answers wrong on two items in a row, or three wrong tries on one item. At most one offer per 4 items */
+const lockTrigger=(prevFW,firstWrong,wrongs)=>!!((firstWrong&&prevFW)||wrongs>=3);
+const canOffer=(itemNo,lastOffer)=>itemNo-lastOffer>=4;
+/* a help waits for her next two tries: a right answer gives ok 1, two more misses give ok 0 */
+function pendResolve(pend,right){const keep=[];for(const p of pend){if(right)p.e.ok=1;else{p.left--;if(p.left<=0)p.e.ok=0;else keep.push(p)}}return keep}
+function helpCounts(ev){const c={};HELPS.forEach(k=>c[k]={n:0,ok:0});(ev||[]).forEach(e=>{if(c[e&&e.k]){c[e.k].n++;if(e.ok===1)c[e.k].ok++}});return c}
+const dayPart=h=>h<12?0:h<18?1:2;
+/* the clock she sets by hand: minute hand snaps to 5 minutes, the hour hand follows */
+const snapMin=deg=>(Math.round((((deg%360)+360)%360)/30)%12)*5;
+const hourWrap=(h,pm,nm)=>pm>=45&&nm<=15?h%12+1:pm<=15&&nm>=45?(h===1?12:h-1):h;
+const hourFromDeg=(deg,m)=>(Math.round((((deg-m*.5)%360)+360)%360/30)%12)||12;
+/* island 9: which stage she is on, and how much each stage is drawn */
+function weights9(n,last){const c=[0,10,20,32,44,68].filter(t=>n>=t).length,l=(last||[]).slice(-10),acc=l.length?l.reduce((a,b)=>a+b,0)/l.length:1,w=[0];
+ for(let s=1;s<=6;s++)w.push(s===c?6:s<c?(acc>=.85?1:acc>=.65?2:3):s===c+1?(acc>=.8?2:0):0);return w}
+function wsample(items,wf,k){return items.map(it=>{const w=wf(it);return{it,k:w>0?Math.pow(Math.random(),1/w):-1}}).filter(x=>x.k>=0).sort((a,b)=>b.k-a.k).slice(0,k).map(x=>x.it)}
+//#LOGIC-END
 
 /* ---------- icons and companions ---------- */
 const ICON={
@@ -188,7 +246,7 @@ const COMP_INNER={
 const compNode=(t,cls)=>svgEl(`<svg viewBox="0 0 100 100" class="${cls||'comp'}" aria-hidden="true">${COMP_INNER[t]||COMP_INNER.sjostjarna}</svg>`);
 
 /* ---------- state and storage ---------- */
-const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:true,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{}}};
+const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:true,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{},moods:[],slog:[],locks:[],help:{ev:[]}}};
 function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
  if(COMPS[d.companion])b.companion=d.companion;
  if(typeof d.auto==='boolean')b.auto=d.auto;
@@ -198,6 +256,12 @@ function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
  for(let i=1;i<=N;i++){const s=d.stats&&d.stats[i];if(s&&typeof s==='object'){b.stats[i].n=+s.n||0;b.stats[i].last=Array.isArray(s.last)?s.last.slice(-20).map(x=>x?1:0):[]}}
  if(Array.isArray(d.sessions))b.sessions=d.sessions.filter(x=>typeof x==='string').slice(-200);
  if(d.missed&&typeof d.missed==='object')for(const k in d.missed){const m=d.missed[k];if(m&&typeof m.t==='string')b.missed[k]={t:m.t,n:+m.n||0}}
+ const num=(x,lo,hi)=>Number.isFinite(+x)?Math.min(hi,Math.max(lo,Math.round(+x))):lo;
+ const dt=x=>typeof x==='string'?x.slice(0,10):'';
+ if(Array.isArray(d.moods))b.moods=d.moods.filter(x=>x&&MOODS.includes(x.m)&&(x.w==='f'||x.w==='e')).map(x=>({d:dt(x.d),h:num(x.h,0,23),w:x.w,m:x.m})).slice(-120);
+ if(Array.isArray(d.slog))b.slog=d.slog.filter(x=>x&&typeof x==='object'&&typeof x.d==='string').map(x=>({d:dt(x.d),h:num(x.h,0,23),isl:num(x.isl,1,N),mb:MOODS.includes(x.mb)?x.mb:'',ma:MOODS.includes(x.ma)?x.ma:'',ok:num(x.ok,0,999),n:num(x.n,0,999),ik:num(x.ik,0,999),lk:num(x.lk,0,99),pa:num(x.pa,0,99),pc:typeof x.pc==='string'?x.pc.slice(0,30):''})).slice(-60);
+ if(Array.isArray(d.locks))b.locks=d.locks.filter(x=>x&&typeof x==='object').map(x=>({d:dt(x.d),h:num(x.h,0,23),isl:num(x.isl,1,N),c:['rita','latt','fort'].includes(x.c)?x.c:''})).slice(-60);
+ if(d.help&&Array.isArray(d.help.ev))b.help.ev=d.help.ev.filter(x=>x&&HELPS.includes(x.k)).map(x=>({k:x.k,ok:x.ok===1?1:x.ok===0?0:null})).slice(-300);
  return b}
 /* response time: median of a list of milliseconds */
 const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
@@ -283,7 +347,104 @@ function nlSvg(v,stage){
   const txt=a.rv&&stage<a.rv?'?':a.l;
   const t=sv('text',{x:m,y:Y-ht-12,'text-anchor':'middle','font-size':30,fill:col,stroke:'#fff8e8','stroke-width':5,'paint-order':'stroke'},svg);t.textContent=txt});
  return svg}
-const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):nlSvg(v,stage);
+/* ---------- visuals for the clock island: clock face, day strip, small pictures ---------- */
+const FT='font-family="Baloo 2,system-ui,sans-serif"';
+const ACTI={
+ sova:`<path d="M64 14a38 38 0 1 0 26 60a32 32 0 0 1-26-60z" fill="#f5d36a" stroke="#b9830a" stroke-width="3"/><text x="58" y="50" font-size="24" font-weight="700" fill="#1b3a40" ${FT}>z</text><text x="72" y="32" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>z</text><circle cx="20" cy="22" r="3.5" fill="#f5b82e"/><circle cx="32" cy="86" r="3" fill="#f5b82e"/>`,
+ frukost:'<circle cx="42" cy="56" r="34" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M22 54q-4-16 14-18q16-6 22 6q10 8-4 20q-12 8-26 2q-8-2-6-10z" fill="#fff8e8" stroke="#c9bb98" stroke-width="2"/><circle cx="40" cy="52" r="10" fill="#f5b82e"/><path d="M72 36h20v34a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="#ffb347" stroke="#1b3a40" stroke-width="3"/>',
+ skola:'<rect x="14" y="42" width="72" height="44" fill="#e8a27b" stroke="#1b3a40" stroke-width="3"/><path d="M8 44L50 16l42 28z" fill="#ff7a5f" stroke="#1b3a40" stroke-width="3" stroke-linejoin="round"/><rect x="42" y="60" width="16" height="26" fill="#8a5a2b"/><rect x="22" y="52" width="12" height="12" fill="#cfe4f7" stroke="#1b3a40" stroke-width="2"/><rect x="66" y="52" width="12" height="12" fill="#cfe4f7" stroke="#1b3a40" stroke-width="2"/><path d="M50 16V4" stroke="#1b3a40" stroke-width="3"/><path d="M50 4h14l-4 4l4 4H50z" fill="#f5b82e"/>',
+ middag:'<circle cx="50" cy="52" r="30" fill="#fff" stroke="#1b3a40" stroke-width="3"/><circle cx="50" cy="52" r="20" fill="none" stroke="#c9bb98" stroke-width="2"/><circle cx="44" cy="48" r="5" fill="#8fd16a"/><circle cx="56" cy="46" r="5" fill="#8fd16a"/><circle cx="52" cy="58" r="6" fill="#e8a27b"/><path d="M10 20v22a6 6 0 0 0 12 0V20M16 20v54" stroke="#1b3a40" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M90 20q-10 12-6 32h6zM90 52v22" stroke="#1b3a40" stroke-width="3.5" fill="#d7d2c4" stroke-linecap="round" stroke-linejoin="round"/>',
+ bed:'<rect x="8" y="50" width="84" height="26" rx="5" fill="#cfe4f7" stroke="#1b3a40" stroke-width="3"/><rect x="8" y="34" width="10" height="46" rx="3" fill="#8a5a2b"/><rect x="82" y="46" width="10" height="34" rx="3" fill="#8a5a2b"/><rect x="20" y="38" width="28" height="15" rx="7" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M50 52h32v12H50z" fill="#ff7a5f"/><circle cx="76" cy="22" r="9" fill="#f5d36a"/>'};
+const actSvg=id=>`<svg viewBox="0 0 100 100" class="vsvg" aria-hidden="true">${ACTI[id]}</svg>`;
+const FACE={
+ glad:'<circle cx="50" cy="50" r="44" fill="#f5b82e" stroke="#b9830a" stroke-width="4"/><circle cx="36" cy="42" r="5.5" fill="#1b3a40"/><circle cx="64" cy="42" r="5.5" fill="#1b3a40"/><path d="M29 58q21 24 42 0" fill="none" stroke="#1b3a40" stroke-width="5" stroke-linecap="round"/><ellipse cx="24" cy="56" rx="6" ry="4" fill="#ff8a5c" opacity=".55"/><ellipse cx="76" cy="56" rx="6" ry="4" fill="#ff8a5c" opacity=".55"/>',
+ okej:'<circle cx="50" cy="50" r="44" fill="#f5d36a" stroke="#b9830a" stroke-width="4"/><circle cx="36" cy="42" r="5.5" fill="#1b3a40"/><circle cx="64" cy="42" r="5.5" fill="#1b3a40"/><path d="M32 66h36" fill="none" stroke="#1b3a40" stroke-width="5" stroke-linecap="round"/>',
+ trott:'<circle cx="50" cy="50" r="44" fill="#b9d3ee" stroke="#5a7fa8" stroke-width="4"/><path d="M28 44q8 7 16 0M56 44q8 7 16 0" fill="none" stroke="#1b3a40" stroke-width="5" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="7" ry="8" fill="#1b3a40"/><text x="70" y="30" font-size="20" font-weight="700" fill="#1b3a40" '+FT+'>z</text>',
+ arg:'<circle cx="50" cy="50" r="44" fill="#ff9a7a" stroke="#d9553a" stroke-width="4"/><path d="M26 32l20 9M74 32l-20 9" fill="none" stroke="#1b3a40" stroke-width="5" stroke-linecap="round"/><circle cx="37" cy="48" r="5" fill="#1b3a40"/><circle cx="63" cy="48" r="5" fill="#1b3a40"/><path d="M33 72q17-16 34 0" fill="none" stroke="#1b3a40" stroke-width="5" stroke-linecap="round"/>'};
+const MOODNAME={glad:'Glad',okej:'Okej',trott:'Trött',arg:'Arg'};
+const faceNode=(m,px)=>{const e=svgEl(`<svg viewBox="0 0 100 100" aria-hidden="true">${FACE[m]}</svg>`);if(px){e.style.width=e.style.height=px+'px'}return e};
+const clkPt=(min,r)=>[100+r*Math.sin(min*Math.PI/30),100-r*Math.cos(min*Math.PI/30)];
+const handXY=(deg,len)=>[100+len*Math.sin(deg*Math.PI/180),100-len*Math.cos(deg*Math.PI/180)];
+const f1=n=>n.toFixed(1);
+function handsStr(h,m){const [hx,hy]=handXY((h%12)*30+m*.5,42),[mx,my]=handXY(m*6,68);
+ return `<line class="hh" x1="100" y1="100" x2="${f1(hx)}" y2="${f1(hy)}" stroke="#1b3a40" stroke-width="9" stroke-linecap="round"/><line class="mh" x1="100" y1="100" x2="${f1(mx)}" y2="${f1(my)}" stroke="#1c4aa5" stroke-width="5.5" stroke-linecap="round"/><circle cx="100" cy="100" r="6.5" fill="#1b3a40"/>`}
+/* o: h,m = hands, wedge=[from,to] minutes shaded like a pizza, groups = dots in groups of five, ref = dashed line at a minute mark */
+function clockInner(o){
+ let s='<circle cx="100" cy="100" r="95" fill="#fffdf5" stroke="#1b3a40" stroke-width="5"/>';
+ if(o.wedge){const [a0,a1]=o.wedge,sw=a1-a0;
+  if(sw>=60)s+='<circle cx="100" cy="100" r="88" fill="#cfe4f7"/>';
+  else if(sw>0){const [x0,y0]=clkPt(a0,88),[x1,y1]=clkPt(a1,88);s+=`<path d="M100 100L${f1(x0)} ${f1(y0)}A88 88 0 ${sw>30?1:0} 1 ${f1(x1)} ${f1(y1)}Z" fill="#cfe4f7"/>`}}
+ for(let k=0;k<60;k++){const [x,y]=clkPt(k,82);let f='#6b8087';
+  if(o.groups)f=Math.floor(k/5)%2?'#128a93':'#1c4aa5';else if(o.wedge&&k>=o.wedge[0]&&k<o.wedge[1])f='#1c4aa5';
+  s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${k%5===0?3.8:2.6}" fill="${f}"/>`}
+ if(o.ref!=null){const [x,y]=clkPt(o.ref,90);s+=`<line x1="100" y1="100" x2="${f1(x)}" y2="${f1(y)}" stroke="#f5b82e" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>`}
+ for(let n=1;n<=12;n++){const [x,y]=clkPt(n*5,60);s+=`<text x="${f1(x)}" y="${f1(y+7)}" text-anchor="middle" font-size="21" font-weight="700" fill="#1b3a40" ${FT}>${n}</text>`}
+ if(o.h!=null)s+=handsStr(o.h,o.m||0);
+ return s}
+function clockSvgStr(o){
+ const leg=o.legend?`<line x1="14" y1="214" x2="44" y2="214" stroke="#1b3a40" stroke-width="9" stroke-linecap="round"/><text x="54" y="220" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>Kort visare: timmar</text><line x1="14" y1="236" x2="44" y2="236" stroke="#1c4aa5" stroke-width="5.5" stroke-linecap="round"/><text x="54" y="242" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>Lång visare: minuter</text>`:'';
+ return `<svg viewBox="0 0 200 ${o.legend?252:200}" class="vsvg clk" role="img" aria-label="${o.aria||'Klocka'}">${clockInner(o)}${leg}</svg>`}
+/* the clock she sets by hand: drag the long hand (the short hand follows) or the short hand */
+function clockSetter(init,onChange){
+ const st={h:init.h,m:init.m};
+ const svg=svgEl(`<svg viewBox="0 0 200 200" class="vsvg clk set" role="group" aria-label="Klocka att ställa. Dra visarna." tabindex="0">${clockInner({})}${handsStr(12,0)}<circle class="kh" r="14" fill="#1b3a40" stroke="#fff8e8" stroke-width="3"/><circle class="km" r="14" fill="#1c4aa5" stroke="#fff8e8" stroke-width="3"/><circle cx="100" cy="100" r="6.5" fill="#1b3a40"/></svg>`);
+ const $=c=>svg.querySelector(c);
+ const place=()=>{const [hx,hy]=handXY((st.h%12)*30+st.m*.5,42),[mx,my]=handXY(st.m*6,68);
+  const set=(e,x,y)=>{e.setAttribute('x2',f1(x));e.setAttribute('y2',f1(y))};set($('.hh'),hx,hy);set($('.mh'),mx,my);
+  [['.kh',hx,hy],['.km',mx,my]].forEach(([c,x,y])=>{$(c).setAttribute('cx',f1(x));$(c).setAttribute('cy',f1(y))});if(onChange)onChange(st)};
+ let drag=null;
+ const pos=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left)*200/r.width-100,(e.clientY-r.top)*200/r.height-100]};
+ const move=e=>{if(!drag)return;const [x,y]=pos(e),deg=Math.atan2(x,-y)*180/Math.PI;
+  if(drag==='m'){const nm=snapMin(deg);st.h=hourWrap(st.h,st.m,nm);st.m=nm}else st.h=hourFromDeg(deg,st.m);place()};
+ svg.addEventListener('pointerdown',e=>{e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}const [x,y]=pos(e);drag=Math.hypot(x,y)<54?'h':'m';move(e)});
+ svg.addEventListener('pointermove',e=>{if(drag){e.preventDefault();move(e)}});
+ const end=()=>{drag=null};svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+ svg.addEventListener('keydown',e=>{const k=e.key;
+  if(k==='ArrowRight'||k==='ArrowUp'){const nm=(st.m+5)%60;st.h=hourWrap(st.h,st.m,nm);st.m=nm}
+  else if(k==='ArrowLeft'||k==='ArrowDown'){const nm=(st.m+55)%60;st.h=hourWrap(st.h,st.m,nm);st.m=nm}
+  else if(k==='PageUp')st.h=st.h%12+1;else if(k==='PageDown')st.h=st.h===1?12:st.h-1;else return;
+  e.preventDefault();place()});
+ place();
+ return{el:svg,get:()=>st}}
+/* day strip: 24 hours in two rows. v.hr = hour to mark, v.br = brackets (12 + 12), v.pm = show 12-hour numbers under the afternoon */
+const DAYCOL=h=>h<6||h>=22?'#2d3d5f':h<9?'#ffe29a':h<15?'#bfe6d8':h<18?'#f9d3a5':'#f0b59c';
+const DAYTX=h=>h<6||h>=22?'#fff8e8':'#1b3a40';
+const DAYIC={1:'sova',7:'frukost',10:'skola',18:'middag',21:'bed'};
+function dayStr(v,stage){
+ const bw=48,x0=32,rows=[28,158];
+ let s='<svg viewBox="0 0 640 270" class="vsvg" role="img" aria-label="Ett dygn: 24 timmar i två rader">';
+ rows.forEach((y,r)=>{
+  s+=`<text x="32" y="${y-8}" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>${r?'Eftermiddag och kväll':'Natt och förmiddag'}</text>`;
+  for(let k=0;k<12;k++){const hh=r*12+k,x=x0+k*bw;
+   s+=`<rect x="${x}" y="${y}" width="${bw}" height="62" fill="${DAYCOL(hh)}" stroke="#1b3a40" stroke-width="1.5"/><text x="${x+bw/2}" y="${y+19}" text-anchor="middle" font-size="17" font-weight="700" fill="${DAYTX(hh)}" ${FT}>${p2(hh)}</text>`;
+   if(DAYIC[hh])s+=`<g transform="translate(${x+7} ${y+25}) scale(.34)">${ACTI[DAYIC[hh]]}</g>`}
+  if(v.br&&stage>=1)s+=`<path d="M${x0} ${y+68}v8h${12*bw}v-8" fill="none" stroke="#1c4aa5" stroke-width="3"/><text x="${x0+6*bw}" y="${y+96}" text-anchor="middle" font-size="18" font-weight="700" fill="#1c4aa5" ${FT}>12 timmar</text>`});
+ if(v.pm&&stage>=1){s+=`<text x="32" y="266" font-size="15" font-weight="700" fill="#1b3a40" ${FT}>Så säger en vanlig klocka:</text>`;
+  for(let k=0;k<12;k++){const hh=12+k;s+=`<text x="${x0+k*bw+bw/2}" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="#1c4aa5" ${FT}>${hh===v.hr?'?':hh-12||12}</text>`}}
+ if(v.hr!=null){const hh=v.hr,r=hh>=12?1:0,x=x0+(hh%12)*bw,y=rows[r];
+  s+=`<rect x="${x-1}" y="${y-1}" width="${bw+2}" height="64" rx="6" fill="none" stroke="#f5b82e" stroke-width="6"/>`;
+  if(stage>=1&&!v.pm)s+=`<path d="M${x+bw/2} ${y+66}l-7 9h14z" fill="#f5b82e"/><rect x="${x+bw/2-36}" y="${y+75}" width="72" height="28" rx="14" fill="#f5b82e"/><text x="${x+bw/2}" y="${y+95}" text-anchor="middle" font-size="18" font-weight="700" fill="#3b1209" ${FT}>${p2(hh)}:00</text>`}
+ return s+'</svg>'}
+/* the words hel, kvart över, halv, kvart i on the clock, and (help) a strip from one hour to the next */
+function wordStr(v,stage){
+ let s=`<svg viewBox="0 0 400 ${stage>=1?336:244}" class="vsvg" role="img" aria-label="Klockan med hel timme, kvart över, halv och kvart i">`;
+ s+=`<g transform="translate(100 24)">${clockInner({})}</g>`;
+ const lab=(x,y,a,t)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="21" font-weight="700" fill="#1c4aa5" ${FT}>${t}</text>`;
+ s+=lab(200,18,'middle','hel')+lab(200,242,'middle','halv')+lab(304,131,'start','kvart över')+lab(96,131,'end','kvart i');
+ if(stage>=1){const mx=60+280*(v.m/60),txt={0:'hel timme',15:'en kvart efter',30:'halvvägs',45:'en kvart kvar'}[v.m]||'';
+  s+=`<line x1="60" y1="292" x2="340" y2="292" stroke="#1b3a40" stroke-width="5" stroke-linecap="round"/>`;
+  [[60,h12(v.h)],[340,h12(v.h+1)]].forEach(([x,n])=>{s+=`<circle cx="${x}" cy="292" r="18" fill="#fff" stroke="#1b3a40" stroke-width="3"/><text x="${x}" y="300" text-anchor="middle" font-size="24" font-weight="700" fill="#1b3a40" ${FT}>${n}</text>`});
+  s+=`<circle cx="${mx}" cy="292" r="10" fill="#f5b82e" stroke="#b9830a" stroke-width="3"/><text x="${Math.min(300,Math.max(100,mx))}" y="328" text-anchor="middle" font-size="19" font-weight="700" fill="#1b3a40" ${FT}>${txt}</text>`}
+ return s+'</svg>'}
+function nineSvg(v,stage){
+ let m;
+ if(v.t==='day')m=dayStr(v,stage);
+ else if(v.t==='dots'){const n=v.n||0;m=clockSvgStr({h:12,m:n%60,wedge:n?[0,n]:null,groups:stage>=1&&!v.ref,ref:stage>=1&&v.ref?v.ref%60:null,aria:'Klocka med 60 minutprickar'})}
+ else if(v.t==='clk')m=clockSvgStr({h:v.h,m:v.m,legend:stage>=1,aria:'Klocka'});
+ else m=wordStr(v,stage);
+ return svgEl(m)}
+const picNode=p=>svgEl(p.k==='act'?actSvg(p.id):clockSvgStr({h:p.h,m:p.m,aria:'Klocka'}));
+const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):v.t==='nl'?nlSvg(v,stage):nineSvg(v,stage);
 
 /* ---------- item pools ---------- */
 //#POOLS-START
@@ -399,6 +560,92 @@ const col8=(op,a,b)=>{const u1=a%10,u2=b%10,t1=Math.floor(a/10),t2=Math.floor(b/
    A(bor?`Tiotalen: en tia är växlad, så ${t1} - 1 = ${t1-1}. Sedan ${t1-1} - ${t2} = ${td}. Skriv ${td}.`:`Tiotalen: ${t1} - ${t2} är ${td}. Skriv ${td}.`,0),A(`Alltså ${a} - ${b} = ${ans}.`,0)];
   o.praise=['Du ställde upp och räknade rätt!',bor?'Bra växlat!':'Entalen först, sedan tiotalen. Bra!',`${a} - ${b} är ${ans} - rätt!`]}
  return mk(o)};
+/* island 9: the clock. Pictures are described here and drawn on screen: pic={k:'act',id} or {k:'clk',h,m}. Choice items have choices (3 of them) and ans = the v of the right one */
+const ACTS={sova:'Sova',frukost:'Frukost',skola:'Skolan',middag:'Middag',bed:'Gå och lägga sig'};
+const ACTV={sova:'sova',frukost:'äta frukost',skola:'vara i skolan',middag:'äta middag',bed:'gå och lägga sig'};
+const ACTX={sova:['sova'],frukost:['frukost'],skola:['skola','skolan'],middag:['middag'],bed:['lägga sig']};
+const cT=(v,t)=>({v,t:String(t)});
+const cP=(v,pic,t)=>({v,pic,t:t||''});
+const clkKey=(h,m)=>h12(h)+':'+m;
+const cClk=(h,m)=>cP(clkKey(h,m),{k:'clk',h:h12(h),m});
+const mk9=o=>mk(Object.assign({isl:9,sm:true,vis0:true},o));
+const uniq=(arr,bad,n)=>{const out=[];for(const x of arr)if(!bad.includes(x)&&!out.includes(x)&&out.length<n)out.push(x);return out};
+const TIMEHELP='Timvisaren är den korta. Minutvisaren är den långa.';
+/* stage 1: the day */
+const dayAct=(hr,a,ds)=>{const t=dig(hr,0);return mk9({stg:1,kind:'dayact',key:`9:dag${hr}`,qtext:`Klockan är ${t}. Vad gör man ofta då?`,spk:`Klockan är ${timeSay(hr,0)}. Vad gör man ofta då?`,
+ ans:a,ax:ACTX[a],choices:[a].concat(ds).map(k=>cP(k,{k:'act',id:k},ACTS[k])),vis:{t:'day',hr},
+ steps:[A('Titta på dygnsbilden. Varje ruta är en timme, från 00 till 23.',0),A(`Hitta rutan ${t}. Titta på färgen och på bilderna nära den.`,1),A(`Klockan ${t} brukar man ${ACTV[a]}.`,1)],
+ hint:'Titta på dygnsbilden. Hitta rutan med rätt timme och titta på färgen och bilderna.',
+ praise:['Du läste av dygnsbilden!',`Klockan ${t}. Då brukar man ${ACTV[a]}. Rätt!`,'Bra! Bilden hjälpte dig.']})};
+const varvItem=()=>mk9({stg:1,kind:'varv',key:'9:varv',qtext:'Ett dygn har 24 timmar. Hur många varv går timvisaren runt på ett dygn?',ans:2,ax:['2','två'],choices:[1,2,24].map(n=>cT(n,n)),vis:{t:'day',br:true},
+ steps:[A('Titta på bilden. Dygnet har 24 timmar, men det är bara 12 timmar i varje rad.',0),A('En klocka har plats för 12 timmar. Varje rad i bilden är en runda på klockan.',1),A('Klockan visar 12 timmar, men dygnet har 24. 12 och 12 är 24, så timvisaren går runt två gånger.',1)],
+ hint:'Klockan visar bara 12 timmar. Titta på bilden: hur många rader med timmar behövs för hela dygnet?',
+ praise:['Klockan går runt två gånger på ett dygn!','Rätt! 12 timmar och 12 timmar blir ett helt dygn.','Du förstod att dygnet har två rader!']});
+const dygnItem=()=>mk9({stg:1,kind:'dygn',key:'9:dygn',qtext:'Hur många timmar har ett dygn?',ans:24,ax:['24'],choices:[12,24,60].map(n=>cT(n,n)),vis:{t:'day',br:true},
+ steps:[A('Titta på bilden. Varje ruta är en timme.',0),A('Det är två rader. Räkna rutorna i en rad, och sedan i båda raderna.',1),A('Dygnet har 24 timmar. Klockan visar bara 12, så den går runt två gånger.',1)],
+ hint:'Titta på bilden. Varje ruta är en timme. Räkna alla rutorna, i båda raderna.',
+ praise:['Ett dygn har 24 timmar!','Rätt! Två rader med 12 timmar.','Du räknade rutorna rätt!']});
+/* stage 2: hours and minutes */
+const minNum=(key,qtext,ans,n,hint,mid,last,praise)=>mk9({stg:2,kind:'minnum',key:'9:'+key,qtext,spk:qtext,ans,ax:[String(ans)],vis:{t:'dots',n},
+ steps:[A(TIMEHELP+' Den långa visar minuter.',0),A(mid,1),A(last,1)],hint,praise});
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const cmpItem=(n,ref)=>{const RT=ref===60?'en timme':ref===30?'en halvtimme':'en kvart',ans=n<ref?'mindre':n>ref?'mer':'lika',q=`Är ${n} minuter mer eller mindre än ${RT}?`;
+ return mk9({stg:2,kind:'cmp',key:`9:cmp${n}:${ref}`,qtext:q,spk:q,ans,ax:[ans==='lika'?'lika mycket':ans],choices:[cT('mer','Mer'),cT('mindre','Mindre'),cT('lika','Lika mycket')],vis:{t:'dots',n,ref},
+  steps:[A(TIMEHELP+' Den långa visar minuter.',0),A(`De färgade prickarna är ${n} minuter. ${cap(RT)} är ${ref} minuter. Jämför dem.`,1),
+   A(ans==='lika'?`${n} minuter är lika mycket som ${RT}.`:`${n} minuter är ${ans==='mer'?'mer':'mindre'} än ${RT}, som är ${ref} minuter.`,1)],
+  hint:`Titta på klockan. Hur många prickar är färgade, och hur många prickar är det i ${RT}? Jämför.`,
+  praise:['Du jämförde minuterna rätt!',ans==='lika'?`${n} minuter är lika mycket som ${RT}!`:`${n} minuter är ${ans==='mer'?'mer':'mindre'} än ${RT}. Rätt!`,'Minuter och timmar, du håller isär dem!']})};
+/* stages 3 and 5: analog to digital */
+function digDistr(h,m){const c=m===30?[dig(6,(h*5)%60),dig(h,0),dig(6,0),dig(h12(h+1),30)]:m===0?[dig(12,(h*5)%60),dig(h,30),dig(6,0),dig(h12(h+1),0)]
+ :m===15?[dig(h,45),dig(3,(h*5)%60),dig(h,30),dig(h12(h+1),15)]:[dig(h,15),dig(9,(h*5)%60),dig(h,30),dig(h12(h+1),45)];return uniq(c,[dig(h,m)],2)}
+const a2d=(h,m)=>{const ok=dig(h,m),nx=h12(h+1),half=m===0||m===30;
+ const hint=m===0?TIMEHELP+' Titta först på den korta visaren. Titta sedan var den långa pekar.'
+  :m===30?TIMEHELP+' Titta på den korta visaren: den har gått förbi en siffra men inte nått nästa. Titta sedan var den långa pekar.'
+  :m===15?TIMEHELP+' Titta var den långa pekar. En kvart är en fjärdedel av klockan.':TIMEHELP+' Titta var den långa pekar. Tre fjärdedelar av klockan är gångna.';
+ const s1=m===0?`Den korta visaren, timvisaren, pekar på ${h}. Då är timmen ${h}.`:m===30||m===15?`Den korta visaren, timvisaren, har gått förbi ${h}, men inte nått ${nx}. Då är timmen ${h}.`:`Den korta visaren, timvisaren, är nästan framme vid ${nx}, men har inte nått dit. Då är timmen ${h}.`;
+ const s2={0:'Den långa visaren, minutvisaren, pekar rakt upp, på 12. Det betyder noll minuter.',30:'Den långa visaren, minutvisaren, pekar rakt ned, på 6. Det betyder en halvtimme, 30 minuter.',15:'Den långa visaren, minutvisaren, pekar på 3. Från 12 till 3 är en kvart, 15 minuter.',45:'Den långa visaren, minutvisaren, pekar på 9. Från 12 till 9 är tre kvartar, 45 minuter.'}[m];
+ return mk9({stg:half?3:5,kind:'a2d',key:`9:a2d${h}:${m}`,qtext:'Vad visar klockan?',spk:'Vad visar klockan?',ans:ok,ax:[ok,`${h}:${p2(m)}`],choices:[ok].concat(digDistr(h,m)).map(x=>cT(x,x)),vis:{t:'clk',h,m},
+  steps:[A(TIMEHELP,0),A(s1,1),A(s2,1),A(`Klockan är ${ok}.`,1)],hint,
+  praise:['Du läste av klockan!',`Klockan är ${ok}. Rätt!`,'Du skiljer på timvisaren och minutvisaren!']})};
+/* stage 4 (and quarters in stage 5): set the clock by hand */
+const setItem=(h,m)=>{const t=dig(h,m),mm=m===0?'rakt upp, till 12':m===30?'rakt ned, till 6':m===15?'till 3':'till 9';
+ return mk9({stg:m===0||m===30?4:5,kind:'set',setter:true,vis0:false,key:`9:set${h}:${m}`,qtext:`Ställ klockan på ${t}.`,spk:`Ställ klockan på ${timeSay(h,m)}. Dra visarna.`,ans:t,ax:[t,`${h}:${p2(m)}`],th:h,tm:m,vis:{t:'word',h,m},
+  hint:m===0?'Den korta visaren visar timmen. Den långa visaren visar minuterna. När det är hel timme pekar den långa visaren rakt upp.':'Den korta visaren visar timmen. Den långa visaren visar minuterna. Var ska den långa visaren peka? Titta på bilden.',
+  steps:[A(TIMEHELP,0),A(`Dra den korta visaren till ${h}. Den visar timmen.`,1),A(`Dra den långa visaren ${mm}. Den visar minuterna.`,1),A(`Då visar klockan ${t}.`,1)],
+  praise:['Du ställde klockan rätt!',`Klockan visar ${t}. Bra jobbat!`,'Du drog visarna till rätt ställe!']})};
+/* digital to analog, and Swedish words to analog or digital */
+const WPAIR={15:(h)=>[[h,45],[h12(h+1),15]],45:(h)=>[[h12(h+1),15],[h,15]],30:(h)=>[[h12(h+1),30],[h12(h),0]]};
+function clkDistr(h,m,words){if(words)return WPAIR[m](h);
+ const c=[[m/5||12,(h*5)%60],[h12(h+1),m],[h,m===0?30:m===30?0:m===15?45:15]];return c.filter(([a,b])=>clkKey(a,b)!==clkKey(h,m)).filter(([a,b],i,r)=>r.findIndex(([x,y])=>clkKey(x,y)===clkKey(a,b))===i).slice(0,2)}
+const d2a=(h,m)=>{const t=dig(h,m);return mk9({stg:5,kind:'d2a',key:`9:d2a${h}:${m}`,qtext:`Vilken klocka visar ${t}?`,spk:`Vilken klocka visar ${timeSay(h,m)}?`,ans:clkKey(h,m),ax:[],
+ choices:[cClk(h,m)].concat(clkDistr(h,m).map(([a,b])=>cClk(a,b))),vis:{t:'word',h,m},
+ steps:[A(TIMEHELP,0),A(`Titta på minuterna, ${m}. Vart ska den långa visaren peka?`,1),A(`Titta på timmen, ${h}. Vilken siffra ska den korta visaren vara nära?`,1),A(`Rätt klocka har den korta visaren vid ${h} och den långa visaren på ${m/5}.`,1)],
+ hint:TIMEHELP+' Börja med minuterna: var ska den långa visaren peka? Titta på bilden.',
+ praise:['Du hittade rätt klocka!',`Klockan ${t}. Rätt bild!`,'Du kan välja rätt klocka bland flera!']})};
+const wordSteps=(h,m)=>{const nw=NW[h12(h+1)],hw=NW[h12(h)],ok=dig(h,m),st0=A('Titta på bilden. Hel timme, halv och kvart har olika platser på klockan.',0);
+ return{hint:m===30?`Halv ${nw} betyder att det är halvvägs till ${nw}. Titta på bilden.`:m===15?'Kvart över betyder en kvart efter hel timme. Titta på bilden: hur många minuter är en kvart?':`Kvart i ${nw} betyder att det är en kvart kvar till ${nw}. Titta på bilden.`,
+  steps:m===30?[st0,A(`Halv ${nw} betyder halvvägs till ${nw}. Halvvägs mellan ${hw} och ${nw}.`,1),A(`Halv ${nw} är ${ok}. Timmen är ${h12(h)} och det är 30 minuter.`,1)]
+   :m===15?[st0,A('Kvart över betyder en kvart efter hel timme. En kvart är 15 minuter.',1),A(`Kvart över ${hw} är ${ok}.`,1)]
+   :[st0,A(`Kvart i ${nw} betyder en kvart kvar till ${nw}. Det är 45 minuter över ${hw}.`,1),A(`Kvart i ${nw} är ${ok}.`,1)]}};
+const w2d=(h,m)=>{const ok=dig(h,m),w=timeSay(h,m),ws=wordSteps(h,m),q=`Klockan är ${w}. Vad visar klockan?`;
+ return mk9({stg:5,kind:'w2d',key:`9:w2d${h}:${m}`,qtext:q,spk:q,ans:ok,ax:[ok,`${h}:${p2(m)}`],choices:[ok].concat(WPAIR[m](h).map(([a,b])=>dig(a,b))).map(x=>cT(x,x)),vis:{t:'word',h,m},hint:ws.hint,steps:ws.steps,
+  praise:['Du kan klockans ord!',`Klockan är ${w}. Det är ${ok}. Rätt!`,'Du förstod vad det betyder!']})};
+const w2a=(h,m)=>{const w=timeSay(h,m),ws=wordSteps(h,m),q=`Klockan är ${w}. Vilken klocka visar det?`;
+ return mk9({stg:5,kind:'w2a',key:`9:w2a${h}:${m}`,qtext:q,spk:q,ans:clkKey(h,m),ax:[],choices:[cClk(h,m)].concat(WPAIR[m](h).map(([a,b])=>cClk(a,b))),vis:{t:'word',h,m},hint:ws.hint,steps:ws.steps,
+  praise:['Du hittade rätt klocka!',`Klockan är ${w}. Rätt bild!`,'Du kan klockans ord!']})};
+/* stage 6: before and after noon */
+const PMN=hr=>hr<18?'eftermiddagen':'kvällen',PMD=hr=>hr<18?'eftermiddag':'kväll';
+const exTxt=hr=>{const [a,b]=[13,14,15,16,17].filter(x=>x!==hr).slice(0,2);return `${a} är ${a-12}, ${b} är ${b-12}`};
+const pmNum=hr=>{const ans=hr-12,ds=uniq([hr,hr-10,hr-14,hr-11,hr-13].filter(x=>x>=1&&x<=24),[ans],2);
+ return mk9({stg:6,kind:'pmnum',key:`9:pm${hr}`,qtext:`${dig(hr,0)} är samma som klockan ... på ${PMN(hr)}.`,spk:`Klockan ${hourWord(hr)} är samma som klockan hur mycket på ${PMN(hr)}?`,ans,ax:[String(ans)],choices:[ans].concat(ds).map(n=>cT(n,n)),vis:{t:'day',hr,pm:true},
+  steps:[A('Titta på dygnsbilden. Rad ett är natten och förmiddagen. Rad två är eftermiddagen och kvällen.',0),A(`Efter 12 räknar man vidare: ${exTxt(hr)}. Titta på siffrorna under rutorna.`,1),A(`${hr} är ${ans} på en vanlig klocka. ${hr} minus 12 är ${ans}.`,1)],
+  hint:`Efter 12 räknar man vidare: ${exTxt(hr)}. Titta på bilden.`,
+  praise:['Du räknade vidare efter 12!',`${hr} är ${ans} på en vanlig klocka. Rätt!`,'Efter 12 börjar klockan om. Bra!']})};
+const pmClk=hr=>{const a=hr-12,ds=uniq([hr-10,12-a,hr-14,hr-11,hr-13].filter(x=>x>=1&&x<=12),[a],2),q=`Klockan ${dig(hr,0)} är det ${PMD(hr)}. Vad visar en vanlig klocka då?`;
+ return mk9({stg:6,kind:'pmclk',key:`9:pmc${hr}`,qtext:q,spk:`Klockan ${hourWord(hr)} är det ${PMD(hr)}. Vad visar en vanlig klocka då?`,ans:clkKey(a,0),ax:[],choices:[cClk(a,0)].concat(ds.map(x=>cClk(x,0))),vis:{t:'day',hr,pm:true},
+  steps:[A('Titta på dygnsbilden. Rad ett är natten och förmiddagen. Rad två är eftermiddagen och kvällen.',0),A(`Efter 12 räknar man vidare: ${exTxt(hr)}. Titta på siffrorna under rutorna.`,1),A(`${hr} minus 12 är ${a}. Då pekar den korta visaren på ${a} och den långa visaren rakt upp.`,1)],
+  hint:`Efter 12 räknar man vidare: ${exTxt(hr)}. Hitta rätt siffra och titta på klockorna.`,
+  praise:['Du hittade rätt klocka!',`Klockan ${dig(hr,0)} är ${a} på en vanlig klocka. Rätt!`,'Du räknade vidare efter 12. Bra!']})};
 /* warm-up items (island 0, known material) */
 const tioItem=a=>mk({isl:0,key:`w${a}+?=10`,qtext:`${a} + ? = 10`,ans:10-a,vis:{t:'tf',mode:'fill',a,b:10-a},
  steps:[A(`${a} och ${10-a} är tiokamrater.`,1),A(`${a} + ${10-a} = 10.`,1)],hint:'Nästan! Tänk på tiokamraten.',praise:['Tiokamraterna kan du!',`${a} och ${10-a} blir 10 - rätt!`]});
@@ -438,7 +685,18 @@ const POOLS={
   for(let a=11;a<=99;a++){if(a%10===0)continue;for(let b=11;b<=99;b++){if(b%10===0)continue;
    if(a%10+b%10>=10)ac.push([a,b]);else an.push([a,b]);
    if(a-b>=10){if(a%10<b%10)sb.push([a,b]);else sn.push([a,b])}}}
-  r.push(...takeOk(ac,24,([a,b])=>col8('+',a,b)),...takeOk(an,14,([a,b])=>col8('+',a,b)),...takeOk(sb,24,([a,b])=>col8('-',a,b)),...takeOk(sn,14,([a,b])=>col8('-',a,b)));return r}};
+  r.push(...takeOk(ac,24,([a,b])=>col8('+',a,b)),...takeOk(an,14,([a,b])=>col8('+',a,b)),...takeOk(sb,24,([a,b])=>col8('-',a,b)),...takeOk(sn,14,([a,b])=>col8('-',a,b)));return r},
+ 9(){const r=[];
+  [[2,'sova',['skola','middag']],[4,'sova',['frukost','skola']],[7,'frukost',['sova','middag']],[8,'frukost',['middag','sova']],[10,'skola',['sova','middag']],[13,'skola',['frukost','sova']],[18,'middag',['sova','frukost']],[19,'middag',['frukost','skola']],[21,'bed',['skola','frukost']],[22,'bed',['frukost','middag']]].forEach(([hr,a,ds])=>r.push(dayAct(hr,a,ds)));
+  r.push(varvItem(),dygnItem());
+  r.push(minNum('min60','Hur många minuter är en timme?',60,0,TIMEHELP+' Den går ett helt varv på en timme. Varje prick är en minut. Räkna prickarna runt klockan, fem i taget.','Varje liten prick är en minut. Räkna prickarna runt hela klockan, fem i taget.','En timme är 60 minuter. Minutvisaren går ett helt varv.',['En timme är 60 minuter!','Rätt! Minutvisaren går ett helt varv på en timme.','Du kan skilja på timmar och minuter!']));
+  r.push(minNum('min30','Hur många minuter är en halvtimme?',30,30,'Titta på bilden. Hälften av prickarna är färgade, som en pizza som delats på mitten. Varje prick är en minut. Hur många prickar är färgade?','En timme är lika många prickar som minuter. En halvtimme är hälften av klockan, som en pizza som delats på mitten.','En halvtimme är 30 minuter. Det är hälften av 60 minuter.',['En halvtimme är 30 minuter!','Rätt! Hälften av en timme.','Du delade timmen på mitten!']));
+  r.push(minNum('min15','Hur många minuter är en kvart?',15,15,'Titta på den färgade biten. Den är en fjärdedel av klockan, som en pizzabit när pizzan delats i fyra. Varje prick är en minut.','En kvart är en fjärdedel av en timme. Pizzan är delad i fyra lika stora bitar.','En kvart är 15 minuter. Fyra kvartar är en hel timme.',['En kvart är 15 minuter!','Rätt! Fyra kvartar blir en timme.','Du kan din pizzabit!']));
+  [[15,60],[30,60],[45,60],[60,60],[50,60],[15,30],[30,30],[45,30],[60,30],[10,30],[30,15]].forEach(([n,ref])=>r.push(cmpItem(n,ref)));
+  for(let h=1;h<=12;h++){[0,30].forEach(m=>{r.push(a2d(h,m));r.push(setItem(h,m))});
+   [15,45].forEach(m=>{r.push(a2d(h,m));r.push(setItem(h,m));r.push(d2a(h,m))});[15,30,45].forEach(m=>{r.push(w2d(h,m));r.push(w2a(h,m))})}
+  for(let hr=13;hr<=23;hr++){r.push(pmNum(hr));r.push(pmClk(hr))}
+  return r}};
 const CACHE={};
 const poolFor=i=>CACHE[i]||(CACHE[i]=POOLS[i]());
 function warmItems(){const rest=[wdblItem(rnd(2,5)),tenItem(rnd(1,9)),rnd(0,1)?stepItem(rnd(3,8),rnd(1,2),true):stepItem(rnd(4,10),rnd(1,2),false)];
@@ -469,10 +727,10 @@ const wordOf=b=>Object.assign({},b,{story:b.mf?pick(MISSW[b.mf])(b.ma,b.mc):pick
 //#POOLS-END
 
 /* ---------- map ---------- */
-/* eight islands: two rows of four in landscape (1000x600), two columns of four in portrait (600x1000) */
-const PL=[null,[125,140],[375,140],[625,140],[875,140],[875,405],[625,405],[375,405],[125,405]];
-const PP=[null,[155,110],[445,135],[445,375],[155,350],[155,590],[445,615],[445,855],[155,830]];
-const SC_L=.82,SC_P=.9;
+/* nine islands: a snake of three rows of three in landscape (1000x690), two zigzag columns and the last island alone at the bottom in portrait (600x1140) */
+const PL=[null,[170,105],[500,105],[830,105],[830,330],[500,330],[170,330],[170,555],[500,555],[830,555]];
+const PP=[null,[155,100],[445,125],[445,350],[155,325],[155,550],[445,575],[445,800],[155,775],[300,1000]];
+const SC_L=.9,SC_P=.9;
 let view='map',mapMsg='',mapAnim=null,S=null,R=null;
 function palm(x,y,s){return `<path d="M${x} ${y}q${6*s} ${-22*s} ${-2*s} ${-44*s}" fill="none" stroke="#8a5a2b" stroke-width="${6*s}" stroke-linecap="round"/><path d="M${x-2*s} ${y-44*s}q${-26*s} ${-6*s} ${-36*s} ${14*s}M${x-2*s} ${y-44*s}q${24*s} ${-10*s} ${38*s} ${8*s}M${x-2*s} ${y-44*s}q${-8*s} ${-24*s} ${-30*s} ${-24*s}M${x-2*s} ${y-44*s}q${10*s} ${-26*s} ${32*s} ${-20*s}" fill="none" stroke="#3f9b52" stroke-width="${9*s}" stroke-linecap="round"/>`}
 const rock=(x,y,s)=>`<ellipse cx="${x}" cy="${y+3*s}" rx="${15*s}" ry="${8*s}" fill="#7d6a58"/><ellipse cx="${x-2*s}" cy="${y}" rx="${13*s}" ry="${9*s}" fill="#a39280"/>`;
@@ -488,7 +746,8 @@ function islandSvg(i,x,y,cur,sc){
  const d=[null,palm(x-18,y-4,1)+rock(x+34,y+10,1),rock(x-34,y+4,1)+rock(x+30,y+12,.8)+palm(x+6,y-6,.8),palm(x-4,y-4,1.1),rock(x-32,y+8,1)+rock(x+40,y,1.1)+`<path d="M${x+8} ${y+6}v-36" stroke="#8a5a2b" stroke-width="4"/><path d="M${x+8} ${y-30}l24 8-24 8z" fill="#ff7a5f"/>`,palm(x-30,y,.9)+palm(x+22,y-6,1)+rock(x+2,y+18,.7),
   rock(x-42,y+8,.9)+rock(x+44,y+6,.9)+`<path d="M${x-44} ${y-2}q44 -34 88 0" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/><path d="M${x-30} ${y-14}v14M${x} ${y-20}v20M${x+30} ${y-14}v14" stroke="#8a5a2b" stroke-width="4"/>`,
   `<path d="M${x} ${y+12}v-44" stroke="#8a5a2b" stroke-width="5"/><rect x="${x-24}" y="${y-60}" width="48" height="30" rx="6" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x}" y="${y-37}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">?</text>`+rock(x+40,y+12,.8)+rock(x-38,y+10,.7),
-  `<rect x="${x-14}" y="${y-54}" width="28" height="58" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><rect x="${x-14}" y="${y-32}" width="28" height="12" fill="#ff7a5f"/><path d="M${x-17} ${y-54}h34l-17 -18z" fill="#ff7a5f"/>`+rock(x-42,y+10,.9)+rock(x+38,y+12,.8)][i];
+  `<rect x="${x-14}" y="${y-54}" width="28" height="58" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><rect x="${x-14}" y="${y-32}" width="28" height="12" fill="#ff7a5f"/><path d="M${x-17} ${y-54}h34l-17 -18z" fill="#ff7a5f"/>`+rock(x-42,y+10,.9)+rock(x+38,y+12,.8),
+  `<rect x="${x-17}" y="${y-62}" width="34" height="74" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-23} ${y-62}h46l-23 -24z" fill="#ff7a5f" stroke="#1b3a40" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-38}" r="13" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M${x} ${y-38}v-8M${x} ${y-38}l6 4" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/><rect x="${x-6}" y="${y-6}" width="12" height="18" rx="6" fill="#8a5a2b"/>`+rock(x-44,y+12,.9)+rock(x+42,y+14,.8)][i];
  s+=d;
  s+=`<circle cx="${x-70}" cy="${y-38}" r="21" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x-70}" y="${y-30}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">${i}</text>`;
  for(let k=0;k<3;k++){const on=k<st,nw=an&&k>=an.from&&k<an.to;
@@ -498,13 +757,13 @@ function islandSvg(i,x,y,cur,sc){
  if(cur&&state.companion)s+=`<svg x="${x+26}" y="${y-98}" width="70" height="70" viewBox="0 0 100 100">${COMP_INNER[state.companion]}</svg>`;
  return s+'</g></g>'}
 function mapSvg(land,cur){
- const W=land?1000:600,H=land?600:1000,P=land?PL:PP;
- let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med åtta öar">`;
+ const W=land?1000:600,H=land?690:1140,P=land?PL:PP;
+ let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med nio öar">`;
  s+=`<rect x="-1500" y="-1500" width="4000" height="4000" fill="#0e7480"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.7}" ry="${H*.66}" fill="#128a93"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.54}" ry="${H*.5}" fill="#17a0a2" opacity=".75"/>`;
  for(let k=0;k<14;k++){const wx=(k*173+40)%W,wy=(k*257+60)%H;s+=`<path d="M${wx} ${wy}q15 -10 30 0t30 0" fill="none" stroke="#bfeee6" stroke-width="4" stroke-linecap="round" opacity=".4"/>`}
- let rt=`M${P[1][0]} ${P[1][1]}`;for(let i=2;i<=N;i++){const a=P[i-1],b=P[i];rt+=` Q${(a[0]+b[0])/2+(land?0:30)} ${(a[1]+b[1])/2-(land?50:0)} ${b[0]} ${b[1]}`}
+ let rt=`M${P[1][0]} ${P[1][1]}`;for(let i=2;i<=N;i++){const a=P[i-1],b=P[i],vert=land&&a[0]===b[0];rt+=` Q${(a[0]+b[0])/2+(land?(vert?(a[0]>500?90:-90):0):30)} ${(a[1]+b[1])/2-(land&&!vert?50:0)} ${b[0]} ${b[1]}`}
  s+=`<path d="${rt}" fill="none" stroke="#fff8e8" stroke-width="7" stroke-dasharray="1 16" stroke-linecap="round" opacity=".75"/>`;
- const cx=land?500:300,cy=land?285:480;
+ const cx=land?335:300,cy=land?218:450;
  s+=`<g opacity=".55" transform="translate(${cx} ${cy}) scale(.8)"><circle r="30" fill="none" stroke="#fff8e8" stroke-width="3"/><path d="M0 -40v80M-40 0h80" stroke="#fff8e8" stroke-width="3"/><polygon points="0,-30 7,0 0,30 -7,0" fill="#fff8e8"/><text y="-46" text-anchor="middle" font-size="22" fill="#fff8e8" font-family="Baloo 2,system-ui,sans-serif" font-weight="700">N</text></g>`;
  for(let i=1;i<=N;i++)s+=islandSvg(i,P[i][0],P[i][1],i===cur,land?SC_L:SC_P);
  return svgEl(s+'</svg>')}
@@ -533,6 +792,7 @@ function openChooser(){
  document.body.append(ov);const f=ov.querySelector('button');if(f)f.focus()}
 
 /* ---------- parent view ---------- */
+const PARTS=['förmiddag','eftermiddag','kväll'];
 function starsRow(n){const s=h('span',{class:'stars','aria-label':n+' av 3 stjärnor'});for(let k=0;k<3;k++)s.append(svgEl(`<svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="${starPts(20,21,18)}" fill="${k<n?'#f5b82e':'#efe3c4'}" stroke="${k<n?'#b9830a':'#c9bb98'}" stroke-width="2.5" stroke-linejoin="round"/></svg>`));return s}
 function openParents(){
  if(document.getElementById('parents'))return;
@@ -548,11 +808,31 @@ function openParents(){
   const sl=Object.keys(state.times).map(k=>state.times[k]).filter(m=>m.ms.length).sort((a,b)=>median(b.ms)-median(a.ms)).slice(0,6);
   if(!sl.length)body.append(h('p',{},'Inga tider än.'));
   sl.forEach(m=>body.append(h('div',{class:'row'},h('span',{},m.t),h('b',{},secs(median(m.ms))+(m.ms.length>1?` (${m.ms.length} gånger)`:'')))));
-  body.append(h('p',{class:'note'},'Tiden räknas från att frågan är uppläst tills hon svarar rätt på första försöket. Fel svar och genomgångar räknas inte. Hon ser ingen klocka själv. Ett pass öppnar nästa ö direkt bara om hon svarar rätt på allt och oftast inom 6 sekunder. På Uppställningens ö räcker det att allt blir rätt direkt, tiden räknas inte där.'));
+  body.append(h('p',{class:'note'},'Tiden räknas från att frågan är uppläst tills hon svarar rätt på första försöket. Fel svar och genomgångar räknas inte. Hon ser ingen klocka själv. Ett pass öppnar nästa ö direkt bara om hon svarar rätt på allt och oftast inom 6 sekunder. På Uppställningens ö och Klockans ö räcker det att allt blir rätt direkt, tiden räknas inte där. \"Jag vet inte\" räknas aldrig som fel, men uppgiften räknas då inte som rätt direkt.'));
   body.append(h('h3',{},'Oftast missade uppgifter'));
   const ms=Object.keys(state.missed).map(k=>state.missed[k]).sort((a,b)=>b.n-a.n).slice(0,5);
   if(!ms.length)body.append(h('p',{},'Inga än.'));
   ms.forEach(m=>body.append(h('div',{class:'row'},h('span',{},m.t),h('b',{},m.n+' gånger'))));
+  body.append(h('h3',{},'Senaste passen'));
+  const sl2=state.slog.slice(-10).reverse();
+  if(!sl2.length)body.append(h('p',{},'Inga pass med logg än.'));
+  sl2.forEach(x=>{const nm=m=>m?MOODNAME[m]:'inget svar';
+   body.append(h('div',{class:'row'},h('span',{},`${x.d}, ${PARTS[dayPart(x.h)]} (kl ${x.h}), ö ${x.isl}`),
+    h('span',{class:'fcs','aria-label':`Före: ${nm(x.mb)}. Efter: ${nm(x.ma)}.`},x.mb?faceNode(x.mb,26):'-',' → ',x.ma?faceNode(x.ma,26):'-'),
+    h('span',{},`rätt direkt ${x.ok} av ${x.n}, frågade ${x.ik} gånger, pauser ${x.pa}`)))});
+  body.append(h('p',{class:'note'},'Ansiktena visar hur hon kände sig före och efter passet. Hon väljer själv, och kan hoppa över.'));
+  body.append(h('h3',{},'Det här hjälper'));
+  const hc=helpCounts(state.help.ev),HN={hint:'Bara text',pic:'Bild',draw:'Rita',walk:'Steg för steg',pause:'Paus'};
+  HELPS.forEach(k=>body.append(h('div',{class:'row'},h('b',{},HN[k]),h('span',{},hc[k].n?`${hc[k].n} gånger, rätt efteråt ${hc[k].ok}`:'inte använd än'))));
+  const lc={rita:0,latt:0,fort:0};state.locks.forEach(x=>{if(lc[x.c]!=null)lc[x.c]++});
+  const ikTot=state.slog.reduce((a,x)=>a+x.ik,0);
+  body.append(h('p',{class:'note'},`"Rätt efteråt" betyder att hon svarade rätt inom två försök efter hjälpen. Det är en fingervisning som blir pålitlig först efter många pass. Bild och text kan komma tillsammans, så siffrorna är grova. Räknar de senaste 300 gångerna.`));
+  body.append(h('p',{class:'note'},`"Jag vet inte" har hon tryckt ${ikTot} gånger i de senaste passen. Låsningar (paus erbjuden): ${state.locks.length} st. Hon valde att rita ${lc.rita}, en lätt uppgift ${lc.latt}, fortsätta ${lc.fort}.`));
+  if(state.slog.length>=5){
+   const bk=[[0,0],[0,0],[0,0]];state.slog.forEach(x=>{const b=bk[dayPart(x.h)];b[0]+=x.ok;b[1]+=x.n});
+   body.append(h('h3',{},'Tid på dygnet'));
+   ['Förmiddag','Eftermiddag','Kväll'].forEach((nm,k)=>body.append(h('div',{class:'row'},h('b',{},nm),h('span',{},bk[k][1]?`${Math.round(100*bk[k][0]/bk[k][1])} % rätt direkt (${bk[k][1]} svar)`:'inga svar än'))));
+   body.append(h('p',{class:'note'},'Andel rätt på första försöket, efter när på dagen passet startade. Med få pass säger det inte mycket.'))}
   body.append(h('p',{class:'note'},'Framstegen sparas bara på den här enheten.'));
   const act=h('div',{class:'actions'});
   const reset=h('button',{class:'btn small',type:'button',onclick:()=>{act.replaceChildren(h('p',{},'Vill du verkligen nollställa allt? Det går inte att ångra.'),
@@ -570,36 +850,46 @@ function startSession(forced){
  const isl=forced||dayIsland(),used=new Set();
  const takeFrom=(pool,n)=>{const out=[];for(const it of shuffle(pool)){if(out.length>=n)break;if(used.has(it.key))continue;used.add(it.key);out.push(it)}return out};
  const warm=warmItems();warm.forEach(w=>used.add(w.key));
- const main=takeFrom(poolFor(isl),8).map((it,k)=>k<2?Object.assign({},it,{guided:true}):it);
+ /* island 9: mostly the stage she is on, earlier stages less the better she does */
+ const w9=isl===9?weights9(state.stats[9].n,state.stats[9].last):null;
+ const take9=n=>{const pool=poolFor(9).filter(it=>!used.has(it.key));let out=wsample(pool,it=>w9[it.stg],n);if(out.length<n)out=out.concat(shuffle(pool.filter(it=>!out.includes(it))).slice(0,n-out.length));out.forEach(it=>used.add(it.key));return out.sort((a,b)=>a.stg-b.stg)};
+ const main=(w9?take9(8):takeFrom(poolFor(isl),8)).map((it,k)=>k<2?Object.assign({},it,{guided:true}):it);
  const mix=[];const islands=[];for(let i=1;i<=isl;i++)islands.push(i);
  const wp=[];[1,3,4,6,7].filter(i=>i<=isl).forEach(i=>poolFor(i).forEach(it=>{if((it.op||it.mf)&&!used.has(it.key)&&!used.has('ord:'+it.key))wp.push(it)}));
  const wpHi=wp.filter(it=>it.isl>=6);
  if(wp.length){const b=pick(isl>=6&&wpHi.length&&Math.random()<.7?wpHi:wp);const w=wordOf(b);used.add(w.key);used.add(b.key);mix.push(w)}
- let guard=0;while(mix.length<4&&guard++<60){const it=pick(poolFor(pick(islands)));if(used.has(it.key))continue;used.add(it.key);mix.push(it)}
+ let guard=0;while(mix.length<4&&guard++<60){const i=pick(islands),it=i===9&&w9?wsample(poolFor(9),x=>w9[x.stg],1)[0]:pick(poolFor(i));if(!it||used.has(it.key))continue;used.add(it.key);mix.push(it)}
  const mixed=shuffle(mix);
  const before={};for(let i=1;i<=N;i++)before[i]=starsFor(i);
- S={isl,phases:[{k:'warm',name:'Värm upp',items:warm},{k:'main',name:'Dagens ö',items:main},{k:'mix',name:'Blandat',items:mixed}],p:0,i:0,before,unl:Array.from({length:N},(_,k)=>unlocked(k+1)),mainOk:0,mainN:0,mainMs:[],lp:'',drawOpen:false};
- buildSession();showItem()}
+ S={isl,phases:[{k:'warm',name:'Värm upp',items:warm},{k:'main',name:'Dagens ö',items:main},{k:'mix',name:'Blandat',items:mixed}],p:0,i:0,before,unl:Array.from({length:N},(_,k)=>unlocked(k+1)),mainOk:0,mainN:0,mainMs:[],lp:'',drawOpen:false,
+  itemNo:0,lastOffer:-99,prevFW:false,curFW:false,pend:[],offer:false,pausing:false,sesLogged:false,
+  ses:{d:today(),h:new Date().getHours(),isl,mb:'',ma:'',ok:0,n:0,ik:0,lk:0,pa:0,pc:''}};
+ buildSession();
+ askMood(m=>{S.ses.mb=m;if(m)logMood('f',m);showItem()})}
 const SHAPES=['<circle cx="20" cy="20" r="14"/>','<rect x="7" y="7" width="26" height="26" rx="6"/>','<polygon points="20,5 35,33 5,33"/>',`<polygon points="${starPts(20,21,17)}"/>`];
 function buildSession(){
  R={};
  R.prog=SHAPES.map((sh,k)=>h('li',{'aria-hidden':'true'},svgEl(`<svg viewBox="0 0 40 40">${sh}</svg>`)));
  R.phase=h('span',{class:'phase'});R.count=h('span',{class:'count'});
- const top=h('header',{class:'s-top'},h('button',{class:'btn quiet',type:'button','aria-label':'Till kartan',onclick:()=>showMap('Välkommen tillbaka! Du kan alltid fortsätta senare.')},icon('home'),'Kartan'),h('ol',{class:'prog'},R.prog),R.phase,R.count);
- R.story=h('p',{class:'story'});R.pre=h('p',{class:'pre'});R.qnum=h('p',{class:'qnum'});R.colbox=h('div',{class:'colbox',hidden:true});R.vis=h('div',{class:'vis'});
- R.pic=h('button',{class:'btn small',type:'button',onclick:()=>{if(!S||!S.item)return;drawVisual(S.item,Math.min(1,S.item.hs));R.pic.hidden=true}},icon('eye'),'Visa bild');
+ const top=h('header',{class:'s-top'},h('button',{class:'btn quiet',type:'button','aria-label':'Till kartan',onclick:()=>{commitSes();showMap('Välkommen tillbaka! Du kan alltid fortsätta senare.')}},icon('home'),'Kartan'),h('ol',{class:'prog'},R.prog),R.phase,R.count);
+ R.story=h('p',{class:'story'});R.pre=h('p',{class:'pre'});R.qnum=h('p',{class:'qnum'});R.colbox=h('div',{class:'colbox',hidden:true});R.vis=h('div',{class:'vis'});R.clockBox=h('div',{class:'clkbox',hidden:true});
+ R.pic=h('button',{class:'btn small',type:'button',onclick:()=>{if(!S||!S.item)return;drawVisual(S.item,Math.min(1,S.item.hs));R.pic.hidden=true;helpUse('pic')}},icon('eye'),'Visa bild');
  R.drawBtn=h('button',{class:'btn small',type:'button','aria-pressed':'false',onclick:toggleDraw},icon('pencil'),'Rita');
+ R.idk=h('button',{class:'btn small',type:'button',onclick:idk},'Jag vet inte');
  R.fbText=h('p',{});
  R.step=h('button',{class:'btn main',type:'button',onclick:stepNext},'Nästa steg');
  R.fb=h('div',{class:'fb',role:'status','aria-live':'polite'},state.companion?compNode(state.companion):null,R.fbText,spkBtn(()=>R.fbText.textContent));
- const q=h('section',{class:'qcard'},h('div',{class:'q-head'},h('span',{class:'phase',style:'opacity:.7'},'Uppgift'),spkBtn(()=>qSpoken(S&&S.item))),R.story,R.pre,R.qnum,R.colbox,R.vis,h('div',{class:'tools'},R.pic,R.drawBtn),R.fb);
+ R.pbox=h('div',{class:'pbox',hidden:true});
+ const q=h('section',{class:'qcard'},h('div',{class:'q-head'},h('span',{class:'phase',style:'opacity:.7'},'Uppgift'),spkBtn(()=>qSpoken(S&&S.item))),R.story,R.pre,R.qnum,R.colbox,R.vis,R.clockBox,h('div',{class:'tools'},R.pic,R.drawBtn,R.idk),R.fb);
  R.abox=h('div',{class:'abox','aria-label':'Ditt svar'});
  R.keys=h('div',{class:'keys'},[1,2,3,4,5,6,7,8,9].map(n=>h('button',{class:'key',type:'button',onclick:()=>typeDigit(String(n))},String(n))),
   h('button',{class:'key del',type:'button',onclick:delKey},'Sudda'),
   h('button',{class:'key',type:'button',onclick:()=>typeDigit('0')},'0'),
   h('button',{class:'key go',type:'button',onclick:submit},'Klar'));
+ R.chs=h('div',{class:'chgrid',hidden:true,role:'group','aria-label':'Välj svar'});
+ R.klar=h('button',{class:'btn main',type:'button',hidden:true,onclick:submit},'Klar');
  R.next=h('button',{class:'btn main',type:'button',onclick:nextItem},'Nästa');
- const ans=h('section',{class:'answer'},R.abox,R.keys,R.step,R.next);
+ const ans=h('section',{class:'answer'},R.pbox,R.abox,R.keys,R.chs,R.klar,R.step,R.next);
  buildDraw();
  R.play=h('div',{class:'play'},q,R.draw,ans);
  app.replaceChildren(h('main',{class:'screen'},top,R.play));view='session'}
@@ -645,73 +935,170 @@ function delKey(){
  S.input=S.input.slice(0,-1);showInput()}
 function resetInput(){S.input='';if(S.item&&S.item.col){S.cols={h:'',t:'',o:''};S.act='o'}showInput()}
 function fb(t,sp){R.fbText.textContent=t;if(sp)auto(t)}
+/* help messages are remembered, so "Fortsätt" after a pause can show them again */
+function fbh(t,sp){S.helpText=t;fb(t,sp)}
 function drawVisual(it,stage){const v=buildVisual(it.vis&&Object.assign({ans:it.ans},it.vis),stage);R.vis.replaceChildren();if(v){R.vis.append(v);R.vis.hidden=false}else R.vis.hidden=true}
 const INTRO=['Först värmer vi upp med sånt du kan.',null,'Nu blandar vi lite.'];
+const modeOf=it=>it.choices?'ch':it.setter?'set':'num';
+const ASK={num:'Skriv svaret och tryck Klar.',ch:'Tryck på det du tror är rätt.',set:'Dra visarna och tryck Klar.'};
+const TURN={num:'Skriv svaret!',ch:'Tryck på svaret!',set:'Ställ klockan och tryck Klar!'};
+/* which controls are visible: stepping through a walkthrough, an open pause offer and a finished item hide the answer controls */
+function ansUI(){
+ const it=S.item,w=S.walk,stepping=!!(w&&w.i<w.n-1),mode=modeOf(it),hold=!!S.offer,go=!stepping&&!hold;
+ R.step.hidden=!stepping||hold;
+ R.keys.hidden=!(mode==='num'&&go&&!S.done);
+ R.abox.hidden=mode!=='num'||!!it.col||stepping||hold;
+ R.chs.hidden=mode!=='ch'||stepping||hold;
+ R.klar.hidden=!(mode==='set'&&go&&!S.done);
+ R.next.hidden=!S.done;
+ R.idk.hidden=!!S.done;
+ if(mode==='num'&&go&&!S.done)showInput()}
 function showItem(){
  const ph=S.phases[S.p],it=ph.items[S.i];
+ S.itemNo++;S.prevFW=S.curFW;S.curFW=false;
  S.item=it;S.attempt=0;S.input='';S.cols={h:'',t:'',o:''};S.act='o';S.mk={c:'',b:false};S.walk=null;S.done=false;S.t0=Date.now();S.tReset=!!state.auto;
+ S.wrongs=0;S.asked=false;S.trouble=false;S.pre=new Set();S.logged=new Set();S.offer=false;S.offeredThis=false;S.helpText='';S.clk=null;
+ if(S.pausing)backFromPause();
+ R.pbox.hidden=true;
  setProg();R.phase.textContent=ph.name;R.count.textContent=`Fråga ${S.i+1} av ${ph.items.length}`;
  R.story.textContent=it.story;R.story.hidden=!it.story;R.pre.textContent=it.pre;R.pre.hidden=!it.pre;
  if(it.miss){R.hole=h('span',{class:'hole'},'?');R.qnum.replaceChildren(it.miss[0],R.hole,it.miss[1])}else{R.hole=null;R.qnum.textContent=it.qtext}
+ R.qnum.classList.toggle('sm',!!it.sm);
  R.qnum.hidden=!it.qtext||!!it.col;R.colbox.hidden=!it.col;R.colbox.replaceChildren();
- R.vis.replaceChildren();R.vis.hidden=true;R.pic.hidden=!it.vis;
- R.next.hidden=true;R.step.hidden=true;R.keys.hidden=false;R.abox.hidden=!!it.col;showInput();
+ /* island 9 shows its picture from the start, so there is no "Visa bild" there */
+ R.vis.replaceChildren();R.vis.hidden=true;R.pic.hidden=!it.vis||!!it.vis0;if(it.vis&&it.vis0)drawVisual(it,0);
+ R.chs.replaceChildren();
+ if(it.choices){S.cho=shuffle(it.choices);R.chs.classList.toggle('words',S.cho.every(c=>!c.pic)&&S.cho.some(c=>String(c.t||'').length>5));S.cho.forEach((c,k)=>{const b=h('button',{class:'cbtn',type:'button','aria-label':c.t||('Val '+(k+1)),onclick:()=>pickChoice(c,b)});if(c.pic)b.append(picNode(c.pic));if(c.t)b.append(h('span',{class:c.pic?'cl9':''},c.t));R.chs.append(b)})}
+ R.clockBox.replaceChildren();R.clockBox.hidden=!it.setter;
+ if(it.setter){const cs=clockSetter(it.th===12&&it.tm===0?{h:3,m:0}:{h:12,m:0});S.clk=cs.get();R.clockBox.append(cs.el)}
  R.next.textContent=(S.p===S.phases.length-1&&S.i===ph.items.length-1)?'Till kartan':'Nästa';
  clearDraw();
- const intro=S.i===0?(S.p===1?`Nu till ${ISLES[S.isl]}!`:INTRO[S.p]):null;
+ ansUI();
+ const intro=it.easy?'Här är en lättare uppgift.':S.i===0?(S.p===1?`Nu till ${ISLES[S.isl]}!`:INTRO[S.p]):null;
  if(it.guided){startWalk(true,qSpoken(it));return}
- fb(intro?intro+' Skriv svaret och tryck Klar.':'Skriv svaret och tryck Klar.',false);
+ fb(intro?intro+' '+ASK[modeOf(it)]:ASK[modeOf(it)],false);
  auto(qSpoken(it))}
-function startWalk(guided,pre){S.walk={i:0,n:guided?S.item.steps.length-1:S.item.steps.length,guided};renderWalk(pre)}
+function startWalk(guided,pre){if(!guided){trouble();logHelp('walk')}S.walk={i:0,n:guided?S.item.steps.length-1:S.item.steps.length,guided};renderWalk(pre)}
 function renderWalk(pre){
- const w=S.walk,st=S.item.steps[w.i],last=w.i>=w.n-1;
+ const w=S.walk,st=S.item.steps[w.i],last=w.i>=w.n-1,mode=modeOf(S.item);
  drawVisual(S.item,st.st);R.pic.hidden=true;
- const prompt=last?(w.guided?' Nu är det din tur. Skriv svaret!':' Skriv svaret själv.'):'';
- R.fbText.textContent=st.t+prompt;
+ const prompt=last?(w.guided?' Nu är det din tur. '+TURN[mode]:' '+(mode==='num'?'Skriv svaret själv.':TURN[mode])):'';
+ S.helpText=st.t+prompt;R.fbText.textContent=S.helpText;
  auto((pre?pre+' ':'')+st.t+prompt);
- R.step.hidden=last;R.keys.hidden=!last;R.abox.hidden=!last||!!S.item.col;if(last)showInput()}
+ ansUI()}
 function stepNext(){if(!S||!S.walk)return;S.walk.i++;renderWalk()}
-function typeDigit(d){if(!S||S.done)return;if(S.walk&&S.walk.i<S.walk.n-1)return;
+function typeDigit(d){if(!S||!S.item||S.done||S.offer||S.pausing)return;if(S.walk&&S.walk.i<S.walk.n-1)return;
+ if(S.item.choices||S.item.setter)return;
  if(S.item.col){colType(d);return}
  if(S.input.length>=3)return;S.input+=d;showInput()}
-function record(it,ok){
+/* noMiss: "Jag vet inte" counts as not right first try, but is not put on the list of missed items */
+function record(it,ok,noMiss){
  if(it.isl>0&&!it.guided){const s=state.stats[it.isl];s.n++;s.last.push(ok?1:0);if(s.last.length>20)s.last.shift()}
- if(!ok&&it.isl>0){const k=it.key,m=state.missed[k]||(state.missed[k]={t:it.label||it.qtext,n:0});m.n++}
+ if(!ok&&!noMiss&&it.isl>0){const k=it.key,m=state.missed[k]||(state.missed[k]={t:it.label||it.qtext,n:0});m.n++}
  save()}
 function praise(it){const o=it.praise.filter(x=>x!==S.lp),p=pick(o.length?o:it.praise);S.lp=p;return p}
+/* ---- help log: which help came before she got it right ---- */
+function logHelp(k){if(!S||S.logged.has(k))return;S.logged.add(k);const e={k,ok:null};state.help.ev.push(e);if(state.help.ev.length>300)state.help.ev.shift();S.pend.push({e,left:2});save()}
+function helpUse(k){if(!S||!S.item||S.done)return;if(S.trouble)logHelp(k);else S.pre.add(k)}
+function trouble(){if(S.trouble)return;S.trouble=true;S.pre.forEach(logHelp);S.pre.clear()}
+/* ---- "Jag vet inte": never wrong, always met with kindness and the first help ---- */
+const KIND=['Bra att du frågar! Så här kan man tänka.','Bra att du frågar! Vi tittar på det tillsammans.','Det är helt okej att inte veta. Så här kan man tänka.'];
+function idk(){
+ if(!S||!S.item||S.done||S.offer||S.pausing)return;
+ const it=S.item,kind=pick(KIND);
+ S.ses.ik++;S.asked=true;trouble();
+ if(S.walk){
+  logHelp('walk');if(S.attempt<1)S.attempt=1;
+  if(S.walk.i<S.walk.n-1){S.walk.i++;renderWalk(kind)}else fbh(kind+' Titta på sista steget, så hittar du svaret.',true);
+  save();return}
+ if(S.attempt===0){
+  record(it,false,true);S.attempt=1;
+  if(it.vis){drawVisual(it,Math.min(1,it.hs));R.pic.hidden=true;logHelp('pic');fbh(kind+' '+it.hint.replace(/^Nästan!\s*/,''),true)}
+  else{logHelp('walk');fbh(kind+' '+it.steps[0].t,true)}
+ }else if(S.attempt===1){S.attempt=2;startWalk(false,kind)}
+ else fbh(kind+' Titta på sista steget, så hittar du svaret.',true);
+ save()}
+/* ---- lock-up: offer a pause instead of pushing on ---- */
+function maybeOffer(firstWrong){
+ const it=S.item;
+ if(it.easy||S.offer||S.offeredThis||S.done||!lockTrigger(S.prevFW,firstWrong,S.wrongs)||!canOffer(S.itemNo,S.lastOffer))return;
+ S.lastOffer=S.itemNo;S.offeredThis=true;S.offer=true;S.ses.lk++;
+ state.locks.push({d:today(),h:new Date().getHours(),isl:S.isl,c:''});if(state.locks.length>60)state.locks.shift();save();
+ R.pbox.replaceChildren(...[['rita','Rita en stund','btn main'],['latt','En lätt uppgift','btn main'],['fort','Fortsätt','btn']].map(([c,t,cl])=>h('button',{class:cl,type:'button',onclick:()=>pauseChoice(c)},t)));
+ R.pbox.hidden=false;
+ const t='Det här var klurigt. Vill du ta en paus?';R.fbText.textContent=t;auto(t);ansUI()}
+function pauseChoice(c){
+ const lk=state.locks[state.locks.length-1];if(lk)lk.c=c;
+ S.offer=false;R.pbox.hidden=true;
+ if(c!=='fort'){S.ses.pa++;S.ses.pc=((S.ses.pc?S.ses.pc+',':'')+c).slice(-30);logHelp('pause')}
+ save();
+ R.fbText.textContent=S.helpText||'Vi tar det i din egen takt.';
+ if(c==='rita'){pauseDraw();ansUI()}
+ else if(c==='latt')insertEasy();
+ else{ansUI();fb(R.fbText.textContent,true)}}
+function easyItem(){const src=pick(poolFor(1).concat(poolFor(2)).filter(it=>it.ans<=12));return Object.assign({},src,{isl:0,easy:true,guided:false,key:'e:'+src.key,praise:['Bra!']})}
+function insertEasy(){S.phases[S.p].items.splice(S.i,0,easyItem());showItem()}
+/* ---- answering ---- */
 function submit(){
- if(!S||S.done)return;
+ if(!S||!S.item||S.done||S.offer||S.pausing)return;
  if(S.walk&&S.walk.i<S.walk.n-1)return;
+ const it=S.item;
+ if(it.choices)return;
+ if(it.setter){judge(S.clk.h===it.th&&S.clk.m===it.tm);return}
  if(S.input===''){fb('Skriv ett tal först, så trycker du på Klar.');return}
- const it=S.item,v=+S.input;
- if(v===it.ans){
+ judge(+S.input===it.ans)}
+function pickChoice(c,btn){
+ if(!S||!S.item||S.done||S.offer||S.pausing||(S.walk&&S.walk.i<S.walk.n-1))return;
+ judge(c.v===S.item.ans,btn)}
+function judge(ok,btn){
+ const it=S.item;
+ if(ok){
   S.done=true;const first=S.attempt===0;
   if(first)record(it,true);
-  if(first&&!it.guided){const ms=Date.now()-S.t0;if(ms>0&&ms<120000){const k=it.key,m=state.times[k]||(state.times[k]={t:it.label||it.qtext,ms:[]});m.ms.push(ms);if(m.ms.length>5)m.ms.shift();save();if(S.p===1)S.mainMs.push(ms)}}
-  if(S.p===1&&!it.guided){S.mainN++;if(first)S.mainOk++}
-  const msg=first?praise(it):pick(['Nu stämmer det! Bra att du försökte igen.','Så ja! Du rättade dig själv.','Nu fick du det! Bra jobbat.']);
-  R.keys.hidden=true;R.step.hidden=true;R.next.hidden=false;R.pic.hidden=true;fb(msg,true);R.next.focus();
+  if(first&&!it.guided&&!it.easy){const ms=Date.now()-S.t0;if(ms>0&&ms<120000){const k=it.key,m=state.times[k]||(state.times[k]={t:it.label||it.qtext,ms:[]});m.ms.push(ms);if(m.ms.length>5)m.ms.shift();save();if(S.p===1)S.mainMs.push(ms)}}
+  if(S.p===1&&!it.guided&&!it.easy){S.mainN++;if(first)S.mainOk++}
+  if(!it.guided&&!it.easy){S.ses.n++;if(first)S.ses.ok++}
+  S.pend=pendResolve(S.pend,true);save();
+  const msg=it.easy?'Bra! Det där gick lätt. Nu fortsätter vi.':first?praise(it):pick(['Nu stämmer det! Bra att du försökte igen.','Så ja! Du rättade dig själv.','Nu fick du det! Bra jobbat.']);
+  if(btn){R.chs.querySelectorAll('button').forEach(b=>{b.disabled=true});btn.classList.add('ok')}
+  ansUI();R.pic.hidden=true;fb(msg,true);R.next.focus();
  }else{
-  resetInput();
-  if(S.attempt===0){record(it,false);S.attempt=1;fb(it.hint+' Prova igen.',true);drawVisual(it,Math.min(1,it.hs));R.pic.hidden=true}
+  S.pend=pendResolve(S.pend,false);S.wrongs++;
+  if(btn){btn.classList.add('tried');btn.disabled=true}
+  if(!it.choices&&!it.setter)resetInput();
+  let fw=false;
+  if(S.attempt===0){record(it,false);S.attempt=1;S.curFW=true;fw=true;trouble();
+   const soft=/^(Nästan|Inte riktigt)/.test(it.hint)?'':'Inte riktigt än. ';
+   if(it.vis){drawVisual(it,Math.min(1,it.hs));R.pic.hidden=true;logHelp('pic')}else logHelp('hint');
+   fbh(soft+it.hint+' Prova igen.',true)}
   else if(S.attempt===1){S.attempt=2;startWalk(false,'Vi går igenom det steg för steg.')}
-  else{S.attempt++;fb('Nästan! Titta på sista steget, så hittar du svaret.',true)}}}
+  else{S.attempt++;fbh('Vi tittar tillsammans. Titta på sista steget, så hittar du svaret.',true)}
+  maybeOffer(fw)}}
 function nextItem(){
  S.i++;
  if(S.i>=S.phases[S.p].items.length){S.p++;S.i=0;if(S.p>=S.phases.length){finish();return}}
  showItem()}
+/* ---- session log and mood ---- */
+function commitSes(){if(!S||S.sesLogged||!S.ses)return;if(!S.ses.n&&!S.ses.ik&&!S.ses.lk)return;S.sesLogged=true;state.slog.push(S.ses);if(state.slog.length>60)state.slog=state.slog.slice(-60);save()}
+function logMood(w,m){state.moods.push({d:today(),h:new Date().getHours(),w,m});if(state.moods.length>120)state.moods=state.moods.slice(-120);save()}
+function askMood(cb){
+ let done=false;const fin=m=>{if(done)return;done=true;ov.remove();cb(m)};
+ const btns=MOODS.map(m=>h('button',{class:'mood',type:'button','aria-label':MOODNAME[m],onclick:()=>fin(m)},faceNode(m),h('span',{},MOODNAME[m])));
+ const ov=h('div',{class:'overlay',id:'mood',role:'dialog','aria-modal':'true','aria-label':'Hur känns det nu?'},h('div',{class:'panel'},h('h2',{},'Hur känns det nu?'),h('div',{class:'moodgrid'},btns),h('div',{class:'actions',style:'margin-top:0'},h('button',{class:'btn small skip',type:'button',onclick:()=>fin('')},'Hoppa över'))));
+ document.body.append(ov);auto('Hur känns det nu?');btns[0].focus()}
 function finish(){
  state.sessions.push(today());if(state.sessions.length>200)state.sessions=state.sessions.slice(-200);save();
  const isl=S.isl,from=S.before[isl];
- if(S.mainN>=6&&S.mainOk===S.mainN&&(isl===8||median(S.mainMs)<=FAST_MS)&&!state.fast[isl]){state.fast[isl]=true;save()}
+ if(S.mainN>=6&&S.mainOk===S.mainN&&(isl>=8||median(S.mainMs)<=FAST_MS)&&!state.fast[isl]){state.fast[isl]=true;save()}
  const to=starsFor(isl);
  let msg=`Bra jobbat! Du har övat på ${ISLES[isl]} i dag.`+(S.mainOk>0?` ${S.mainOk} rätt direkt!`:'');
  if(to>from)msg+=' Du fick en ny stjärna!';
  const nu=Array.from({length:N},(_,k)=>k+1).find(i=>unlocked(i)&&!S.unl[i-1]);
  if(nu)msg+=` Nu är ${ISLES[nu]} öppen!`;
- showMap(msg,{isl,from,to},true)}
+ commitSes();
+ askMood(m=>{S.ses.ma=m;if(m)logMood('e',m);save();showMap(msg,{isl,from,to},true)})}
 document.addEventListener('keydown',e=>{
- if(view!=='session'||!S||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(view!=='session'||!S||!S.item||S.offer||S.pausing||e.metaKey||e.ctrlKey||e.altKey)return;
  if(/^[0-9]$/.test(e.key)&&document.activeElement.tagName!=='BUTTON')typeDigit(e.key);
  else if(e.key==='Backspace'&&!S.done)delKey();
  else if(e.key==='Enter'&&document.activeElement.tagName!=='BUTTON'){if(S.done)nextItem();else submit()}});
@@ -725,10 +1112,13 @@ function buildDraw(){
  const setGuide=g=>{guide.replaceChildren();if(g==='tf'){const s=tfSvg(null,0);s.setAttribute('class','guide');s.setAttribute('preserveAspectRatio','xMidYMid meet');guide.append(s)}
   else if(g==='nl'){const s=nlSvg(null,0);s.setAttribute('class','guide');s.setAttribute('preserveAspectRatio','xMidYMid meet');guide.append(s)}
   gbtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)))};
+ R.setGuide=setGuide;
  const gbtns=[['','Tomt'],['tf','Tiorutor'],['nl','Tallinje']].map(([g,t])=>h('button',{class:'chip',type:'button','data-g':g,'aria-pressed':String(g===''),onclick:()=>setGuide(g)},t));
  const cols=[['#1b3a40','Mörk penna'],['#d6452e','Röd penna'],['#1c4aa5','Blå penna']];
  const sws=cols.map(([c,n])=>{const b=h('button',{class:'sw',type:'button','aria-label':n,'aria-pressed':String(c===pad.color),onclick:()=>{pad.color=c;sws.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}});b.style.background=c;return b});
- R.draw=h('section',{class:'drawbox',hidden:true,'aria-label':'Ritfält'},h('div',{class:'dtools'},gbtns,sws,h('button',{class:'chip',type:'button',onclick:()=>{pad.strokes=[];redraw()}},'Sudda allt')),cv);
+ R.backBtn=h('button',{class:'btn small',type:'button',hidden:true,onclick:backFromPause},'Tillbaka');
+ R.padNote=h('p',{class:'note',hidden:true,style:'margin:0'},'Rita vad du vill. Ingen rättar. Tryck på Tillbaka när du vill fortsätta.');
+ R.draw=h('section',{class:'drawbox',hidden:true,'aria-label':'Ritfält'},h('div',{class:'dtools'},gbtns,sws,h('button',{class:'chip',type:'button',onclick:()=>{pad.strokes=[];redraw()}},'Sudda allt'),R.backBtn),R.padNote,cv);
  R.canvas=canvas;R.cv=cv;
  const pos=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
  canvas.addEventListener('pointerdown',e=>{e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);pad.cur={c:pad.color,p:[p,[p[0]+.0005,p[1]]]};pad.strokes.push(pad.cur);redraw()});
@@ -739,7 +1129,10 @@ function fit(){const c=R&&R.canvas;if(!c)return;const r=c.getBoundingClientRect(
 function redraw(){const c=R&&R.canvas;if(!c)return;const x=c.getContext('2d');if(!x)return;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.lineCap='round';x.lineJoin='round';x.lineWidth=5*(window.devicePixelRatio||1);
  pad.strokes.forEach(s=>{x.strokeStyle=s.c;x.beginPath();s.p.forEach((q,k)=>{const px=q[0]*c.width,py=q[1]*c.height;k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()})}
 function clearDraw(){pad.strokes=[];pad.cur=null;redraw()}
-function toggleDraw(){S.drawOpen=!S.drawOpen;R.draw.hidden=!S.drawOpen;R.play.classList.toggle('has-draw',S.drawOpen);R.drawBtn.setAttribute('aria-pressed',String(S.drawOpen));requestAnimationFrame(fit)}
+/* a pause: free drawing on the empty pad, then back to the task */
+function pauseDraw(){S.pausing=true;S.stash=pad.strokes;pad.strokes=[];pad.cur=null;R.setGuide('');R.draw.hidden=false;R.backBtn.hidden=false;R.padNote.hidden=false;R.play.classList.remove('has-draw');R.play.classList.add('pausing');redraw();requestAnimationFrame(fit)}
+function backFromPause(){S.pausing=false;pad.strokes=S.stash||[];pad.cur=null;R.backBtn.hidden=true;R.padNote.hidden=true;R.play.classList.remove('pausing');R.draw.hidden=!S.drawOpen;R.play.classList.toggle('has-draw',S.drawOpen);redraw();requestAnimationFrame(fit)}
+function toggleDraw(){S.drawOpen=!S.drawOpen;if(S.drawOpen)helpUse('draw');R.draw.hidden=!S.drawOpen;R.play.classList.toggle('has-draw',S.drawOpen);R.drawBtn.setAttribute('aria-pressed',String(S.drawOpen));requestAnimationFrame(fit)}
 
 /* ---------- boot ---------- */
 let lastLand=null;
