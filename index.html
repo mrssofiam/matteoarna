@@ -210,6 +210,13 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
 .vsvg .newdot{animation:pop .6s ease-out both;transform-box:fill-box;transform-origin:center}
 .vsvg .arc{stroke-dasharray:1;animation:draw .9s ease-out both}
 .vsvg text{font-family:"Baloo 2",system-ui,sans-serif;font-weight:700}
+/* island 11: digital display and clock side by side */
+.dgwrap{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;align-items:center;margin-top:10px}
+.dgwrap svg{margin:0;display:block}
+.dgwrap svg.dgd{flex:1 1 270px;max-width:420px}
+.dgwrap svg.dga{flex:0 1 200px;max-width:220px}
+.dgwrap svg.dga.wide{flex:0 1 300px;max-width:340px}
+.cbtn svg.dgm{max-width:150px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -218,7 +225,7 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
 <script>
 {
 const KEY='matteoarna.v1';
-const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö','Klockans ö','Dela rättvist'];
+const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö','Klockans ö','Dela rättvist','Digitala klockan'];
 const N=ISLES.length-1;
 const COMPS={sjostjarna:'Sjöstjärna',val:'Val',skoldpadda:'Sköldpadda'};
 const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
@@ -243,16 +250,18 @@ function starPts(cx,cy,r){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*
 const HELPS=['hint','pic','draw','walk','pause'];
 const MOODS=['glad','okej','trott','arg'];
 const hourWord=n=>n<=20?NW[n]:['tjugoett','tjugotvå','tjugotre','tjugofyra'][n-21];
+const TENS=['','','tjugo','trettio','fyrtio','femtio','sextio','sjuttio','åttio','nittio'];
+const numW=n=>n<=20?NW[n]:TENS[Math.floor(n/10)]+(n%10?NW[n%10]:'');
 const h12=h=>((h%12)||12);
 const p2=n=>String(n).padStart(2,'0');
 const dig=(h,m)=>p2(h)+':'+p2(m);
-/* a time as it is said in Swedish: 07:00 sju, 04:30 halv fem, 04:15 kvart över fyra, 04:45 kvart i fem */
+/* a time as it is said in Swedish: 07:00 sju, 04:30 halv fem, 04:15 kvart över fyra, 04:45 kvart i fem, 08:25 fem i halv nio, 08:40 tjugo i nio. After 12 the clock starts over: 16:40 is tjugo i fem */
 function timeSay(h,m){
  if(m===0)return h===0?'midnatt':hourWord(h);
- if(m===15)return 'kvart över '+NW[h12(h)];
- if(m===30)return 'halv '+NW[h12(h+1)];
- if(m===45)return 'kvart i '+NW[h12(h+1)];
- return hourWord(h)+' '+(m<=20?NW[m]:String(m))}
+ const a=NW[h12(h)],b=NW[h12(h+1)];
+ if(m%5===0)return {5:'fem över '+a,10:'tio över '+a,15:'kvart över '+a,20:'tjugo över '+a,25:'fem i halv '+b,30:'halv '+b,35:'fem över halv '+b,40:'tjugo i '+b,45:'kvart i '+b,50:'tio i '+b,55:'fem i '+b}[m];
+ const mn=k=>k===1?'en minut':numW(k)+' minuter';
+ return m<30?mn(m)+' över '+a:mn(60-m)+' i '+b}
 const timeWords=s=>s.replace(/\b(\d{1,2}):(\d\d)\b/g,(x,a,b)=>+a<24&&+b<60?timeSay(+a,+b):x);
 /* lock-up: two first answers wrong on two items in a row, or three wrong tries on one item. At most one offer per 4 items */
 const lockTrigger=(prevFW,firstWrong,wrongs)=>!!((firstWrong&&prevFW)||wrongs>=3);
@@ -274,12 +283,15 @@ function wsample(items,wf,k){return items.map(it=>{const w=wf(it);return{it,k:w>
 const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 const MOD_CAP=3;
 const MOD_LINES={idk:'Det är modigt att fråga.',igen:'Det är modigt att försöka igen.',paus:'Det är modigt att komma tillbaka.',lat:'Det är modigt att säga till.'};
-const TH9=[0,10,20,32,44,68],TH10=[0,6,12,20,32,46];
+const TH9=[0,10,20,32,44,68],TH10=[0,6,12,20,32,46],TH11=[0,10,22,36,50,66];
 const lvlOf=(n,th)=>th.filter(t=>n>=t).length;
 /* which stage she is on, and how much each stage is drawn (islands 9 and 10) */
 function weightsT(n,last,th){const c=lvlOf(n,th),l=(last||[]).slice(-10),acc=l.length?l.reduce((a,b)=>a+b,0)/l.length:1,w=[0];
  for(let s=1;s<=th.length;s++)w.push(s===c?6:s<c?(acc>=.85?1:acc>=.65?2:3):s===c+1?(acc>=.8?2:0):0);return w}
 const weights10=(n,last)=>weightsT(n,last,TH10);
+const weights11=(n,last)=>weightsT(n,last,TH11);
+/* islands 1-10 are the main path. Island 11 (Digitala klockan) is a side island: it opens with 2 stars on island 9, but the daily pass never picks it */
+const MAINN=10;
 /* "Det här går fortare nu": the newer half of the stored times clearly below the older half */
 function fasterList(times,max){const out=[];for(const k in (times||{})){const m=times[k];if(!m||!Array.isArray(m.ms)||m.ms.length<4)continue;
  const h2=m.ms.length>>1,old=median(m.ms.slice(0,h2)),nw=median(m.ms.slice(-h2));
@@ -287,7 +299,7 @@ function fasterList(times,max){const out=[];for(const k in (times||{})){const m=
  return out.sort((a,b)=>b.d-a.d).slice(0,max||5)}
 /* "För lätt!" twice on one island and the harder items mostly right: she is fast-tracked there */
 const isMastered=by=>!!by&&by.n>=2&&by.t>=3&&by.r/by.t>=.7;
-const LEARN=[null,'Du kan dubblor!','Du förstår dubbelt och hälften!','Du kan räkna över tio!','Du kan räkna tillbaka via tio!','Du kan talfamiljer!','Du kan räkna med stora tal upp till 100!','Du kan hitta det saknade talet!','Du kan ställa upp och räkna!','Du kan läsa klockan!','Du kan dela rättvist och gånger!'];
+const LEARN=[null,'Du kan dubblor!','Du förstår dubbelt och hälften!','Du kan räkna över tio!','Du kan räkna tillbaka via tio!','Du kan talfamiljer!','Du kan räkna med stora tal upp till 100!','Du kan hitta det saknade talet!','Du kan ställa upp och räkna!','Du kan läsa klockan!','Du kan dela rättvist och gånger!','Du kan läsa en digital klocka!'];
 /* "Min bok": drawings in their own storage key, so they never touch the progress */
 const BOOK_KEY='matteoarna.bok',BOOK_MAX=24,THUMB_W=400;
 function loadBook(){try{const r=localStorage.getItem(BOOK_KEY),a=r?JSON.parse(r):[];
@@ -349,9 +361,9 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function calcStars(i){const l=state.stats[i].last,n=l.length;if(n<10)return 0;const p=l.reduce((a,b)=>a+b,0)/n;if(n>=20&&p>=.9)return 3;if(p>=.8)return 2;if(p>=.6)return 1;return 0}
 /* fast track: an island cleared with everything right first try counts as at least 2 stars */
 function starsFor(i){const c=calcStars(i);return state.fast&&state.fast[i]?Math.max(c,2):c}
-const earned=i=>i===1||starsFor(i-1)>=2;
+const earned=i=>i===1||starsFor(i===11?9:i-1)>=2;
 const unlocked=i=>state.allOpen||earned(i)||!!(state.open&&state.open[i]);
-function dayIsland(){let best=0;for(let i=1;i<=N;i++)if(earned(i)&&starsFor(i)<3)best=i;if(best)return best;for(let i=1;i<=N;i++)if(starsFor(i)<3)return i;return rnd(1,N)}
+function dayIsland(){let best=0;for(let i=1;i<=MAINN;i++)if(earned(i)&&starsFor(i)<3)best=i;if(best)return best;for(let i=1;i<=MAINN;i++)if(starsFor(i)<3)return i;return rnd(1,MAINN)}
 
 /* ---------- speech ---------- */
 let voice=null;
@@ -442,28 +454,28 @@ const faceNode=(m,px)=>{const e=svgEl(`<svg viewBox="0 0 100 100" aria-hidden="t
 const clkPt=(min,r)=>[100+r*Math.sin(min*Math.PI/30),100-r*Math.cos(min*Math.PI/30)];
 const handXY=(deg,len)=>[100+len*Math.sin(deg*Math.PI/180),100-len*Math.cos(deg*Math.PI/180)];
 const f1=n=>n.toFixed(1);
-function handsStr(h,m){const [hx,hy]=handXY((h%12)*30+m*.5,42),[mx,my]=handXY(m*6,68);
- return `<line class="hh" x1="100" y1="100" x2="${f1(hx)}" y2="${f1(hy)}" stroke="#1b3a40" stroke-width="9" stroke-linecap="round"/><line class="mh" x1="100" y1="100" x2="${f1(mx)}" y2="${f1(my)}" stroke="#1c4aa5" stroke-width="5.5" stroke-linecap="round"/><circle cx="100" cy="100" r="6.5" fill="#1b3a40"/>`}
-/* o: h,m = hands, wedge=[from,to] minutes shaded like a pizza, groups = dots in groups of five, ref = dashed line at a minute mark */
+function handsStr(h,m,hc,mc){const [hx,hy]=handXY((h%12)*30+m*.5,42),[mx,my]=handXY(m*6,68);
+ return `<line class="hh" x1="100" y1="100" x2="${f1(hx)}" y2="${f1(hy)}" stroke="${hc||'#1b3a40'}" stroke-width="9" stroke-linecap="round"/><line class="mh" x1="100" y1="100" x2="${f1(mx)}" y2="${f1(my)}" stroke="${mc||'#1c4aa5'}" stroke-width="5.5" stroke-linecap="round"/><circle cx="100" cy="100" r="6.5" fill="#1b3a40"/>`}
+/* o: h,m = hands (hc, mc = hand colours), wedge=[from,to] minutes shaded like a pizza (wf, wd = fill and dot colour; the end may be past 60), groups = dots in groups of five, ref = dashed line at a minute mark */
 function clockInner(o){
  let s='<circle cx="100" cy="100" r="95" fill="#fffdf5" stroke="#1b3a40" stroke-width="5"/>';
  if(o.wedge){const [a0,a1]=o.wedge,sw=a1-a0;
-  if(sw>=60)s+='<circle cx="100" cy="100" r="88" fill="#cfe4f7"/>';
-  else if(sw>0){const [x0,y0]=clkPt(a0,88),[x1,y1]=clkPt(a1,88);s+=`<path d="M100 100L${f1(x0)} ${f1(y0)}A88 88 0 ${sw>30?1:0} 1 ${f1(x1)} ${f1(y1)}Z" fill="#cfe4f7"/>`}}
+  if(sw>=60)s+=`<circle cx="100" cy="100" r="88" fill="${o.wf||'#cfe4f7'}"/>`;
+  else if(sw>0){const [x0,y0]=clkPt(a0,88),[x1,y1]=clkPt(a1,88);s+=`<path d="M100 100L${f1(x0)} ${f1(y0)}A88 88 0 ${sw>30?1:0} 1 ${f1(x1)} ${f1(y1)}Z" fill="${o.wf||'#cfe4f7'}"/>`}}
  for(let k=0;k<60;k++){const [x,y]=clkPt(k,82);let f='#6b8087';
-  if(o.groups)f=Math.floor(k/5)%2?'#128a93':'#1c4aa5';else if(o.wedge&&k>=o.wedge[0]&&k<o.wedge[1])f='#1c4aa5';
+  if(o.groups)f=Math.floor(k/5)%2?'#128a93':'#1c4aa5';else if(o.wedge&&((k>=o.wedge[0]&&k<o.wedge[1])||k+60<o.wedge[1]))f=o.wd||'#1c4aa5';
   s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="${k%5===0?3.8:2.6}" fill="${f}"/>`}
  if(o.ref!=null){const [x,y]=clkPt(o.ref,90);s+=`<line x1="100" y1="100" x2="${f1(x)}" y2="${f1(y)}" stroke="#f5b82e" stroke-width="5" stroke-dasharray="2 9" stroke-linecap="round"/>`}
  for(let n=1;n<=12;n++){const [x,y]=clkPt(n*5,60);s+=`<text x="${f1(x)}" y="${f1(y+7)}" text-anchor="middle" font-size="21" font-weight="700" fill="#1b3a40" ${FT}>${n}</text>`}
- if(o.h!=null)s+=handsStr(o.h,o.m||0);
+ if(o.h!=null)s+=handsStr(o.h,o.m||0,o.hc,o.mc);
  return s}
 function clockSvgStr(o){
- const leg=o.legend?`<line x1="14" y1="214" x2="44" y2="214" stroke="#1b3a40" stroke-width="9" stroke-linecap="round"/><text x="54" y="220" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>Kort visare: timmar</text><line x1="14" y1="236" x2="44" y2="236" stroke="#1c4aa5" stroke-width="5.5" stroke-linecap="round"/><text x="54" y="242" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>Lång visare: minuter</text>`:'';
- return `<svg viewBox="0 0 200 ${o.legend?252:200}" class="vsvg clk" role="img" aria-label="${o.aria||'Klocka'}">${clockInner(o)}${leg}</svg>`}
+ const leg=o.legend?`<line x1="14" y1="214" x2="44" y2="214" stroke="${o.hc||'#1b3a40'}" stroke-width="9" stroke-linecap="round"/><text x="54" y="220" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>Kort visare: timmar</text><line x1="14" y1="236" x2="44" y2="236" stroke="${o.mc||'#1c4aa5'}" stroke-width="5.5" stroke-linecap="round"/><text x="54" y="242" font-size="17" font-weight="700" fill="#1b3a40" ${FT}>Lång visare: minuter</text>`:'';
+ return `<svg viewBox="0 0 200 ${o.legend?252:200}" class="vsvg clk${o.cls?' '+o.cls:''}" role="img" aria-label="${o.aria||'Klocka'}">${clockInner(o)}${leg}</svg>`}
 /* the clock she sets by hand: drag the long hand (the short hand follows) or the short hand */
-function clockSetter(init,onChange){
- const st={h:init.h,m:init.m};
- const svg=svgEl(`<svg viewBox="0 0 200 200" class="vsvg clk set" role="group" aria-label="Klocka att ställa. Dra visarna." tabindex="0">${clockInner({})}${handsStr(12,0)}<circle class="kh" r="14" fill="#1b3a40" stroke="#fff8e8" stroke-width="3"/><circle class="km" r="14" fill="#1c4aa5" stroke="#fff8e8" stroke-width="3"/><circle cx="100" cy="100" r="6.5" fill="#1b3a40"/></svg>`);
+function clockSetter(init,onChange,col){
+ const st={h:init.h,m:init.m},hc=col&&col.hc,mc=col&&col.mc;
+ const svg=svgEl(`<svg viewBox="0 0 200 200" class="vsvg clk set" role="group" aria-label="Klocka att ställa. Dra visarna." tabindex="0">${clockInner({})}${handsStr(12,0,hc,mc)}<circle class="kh" r="14" fill="${hc||'#1b3a40'}" stroke="#fff8e8" stroke-width="3"/><circle class="km" r="14" fill="${mc||'#1c4aa5'}" stroke="#fff8e8" stroke-width="3"/><circle cx="100" cy="100" r="6.5" fill="#1b3a40"/></svg>`);
  const $=c=>svg.querySelector(c);
  const place=()=>{const [hx,hy]=handXY((st.h%12)*30+st.m*.5,42),[mx,my]=handXY(st.m*6,68);
   const set=(e,x,y)=>{e.setAttribute('x2',f1(x));e.setAttribute('y2',f1(y))};set($('.hh'),hx,hy);set($('.mh'),mx,my);
@@ -519,8 +531,32 @@ function nineSvg(v,stage){
  else if(v.t==='clk')m=clockSvgStr({h:v.h,m:v.m,legend:stage>=1,aria:'Klocka'});
  else m=wordStr(v,stage);
  return svgEl(m)}
-const picNode=p=>svgEl(p.k==='act'?actSvg(p.id):clockSvgStr({h:p.h,m:p.m,aria:'Klocka'}));
-const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):v.t==='nl'?nlSvg(v,stage):v.t==='g10'?tenSvg(v,stage):nineSvg(v,stage);
+/* ---------- visuals for island 11: a digital display, blue hours and orange minutes ---------- */
+const HC='#2f7bff',MC='#ff8a1f';
+function digiStr(h,m,o){o=o||{};const lab=o.lab!==false,H=lab?196:150,hh=o.q?'??':p2(h),mm=o.q?'??':p2(m);
+ let s=`<svg viewBox="0 0 360 ${H}" class="vsvg ${o.cls||'dgd'}" role="img" aria-label="${o.q?'Digital klocka med tomma rutor':'Digital klocka: timmar '+h+', minuter '+m}">`;
+ s+=`<rect x="4" y="4" width="352" height="${H-8}" rx="26" fill="#2b3f48" stroke="#0c171b" stroke-width="5"/><rect x="16" y="16" width="328" height="${H-32}" rx="16" fill="#0b161b"/>`;
+ s+=`<text x="100" y="108" text-anchor="middle" font-size="100" font-weight="700" fill="${HC}" ${FT}>${hh}</text><text x="262" y="108" text-anchor="middle" font-size="100" font-weight="700" fill="${MC}" ${FT}>${mm}</text>`;
+ s+=`<circle cx="181" cy="56" r="7" fill="#e8f1f5"/><circle cx="181" cy="88" r="7" fill="#e8f1f5"/>`;
+ if(lab)s+=`<text x="100" y="158" text-anchor="middle" font-size="26" font-weight="700" fill="${HC}" ${FT}>timmar</text><text x="262" y="158" text-anchor="middle" font-size="26" font-weight="700" fill="${MC}" ${FT}>minuter</text>`;
+ return s+'</svg>'}
+/* the clock with the words: hel, halv, kvart över, kvart i, with coloured hands */
+function wordClkStr(h,m){
+ const lab=(x,y,a,t)=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="21" font-weight="700" fill="#8a4a05" ${FT}>${t}</text>`;
+ return `<svg viewBox="0 0 400 250" class="vsvg dga wide" role="img" aria-label="Klockan med hel timme, kvart över, halv och kvart i"><g transform="translate(100 24)">${clockInner({h,m,hc:HC,mc:MC})}</g>`+lab(200,18,'middle','hel')+lab(200,246,'middle','halv')+lab(304,131,'start','kvart över')+lab(96,131,'end','kvart i')+'</svg>'}
+/* v: h,m the time (h may be 13-23); q = empty boxes; an = analog clock beside it; an1 = analog clock as help; blank1 = empty face as help; wl = word labels as help; arc = [from,to] minutes shown as help */
+function dgNode(v,stage){
+ const w=h('div',{class:'dgwrap'}),ah=h12(v.h);
+ w.append(svgEl(digiStr(v.h,v.m,{q:v.q})));
+ if(v.an||(v.an1&&stage>=1)){
+  if(v.wl&&stage>=1)w.append(svgEl(wordClkStr(ah,v.m)));
+  else{const o={h:ah,m:v.m,hc:HC,mc:MC,cls:'dga',legend:stage>=1,aria:'Klocka med visare'};
+   if(v.arc&&stage>=1){o.wedge=v.arc;o.ref=v.arc[1]%60;o.wf='#ffe3c4';o.wd=MC}
+   w.append(svgEl(clockSvgStr(o)))}}
+ else if(v.blank1&&stage>=1)w.append(svgEl(clockSvgStr({h:null,hc:HC,mc:MC,cls:'dga',legend:true,aria:'Klocka utan visare'})));
+ return w}
+const picNode=p=>svgEl(p.k==='act'?actSvg(p.id):p.k==='dig'?digiStr(p.h,p.m,{lab:false,cls:'dgm'}):clockSvgStr({h:p.h,m:p.m,hc:p.col?HC:undefined,mc:p.col?MC:undefined,aria:'Klocka'}));
+const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):v.t==='nl'?nlSvg(v,stage):v.t==='g10'?tenSvg(v,stage):v.t==='dg'?dgNode(v,stage):nineSvg(v,stage);
 
 /* ---------- visuals for island 10: groups, rows and columns, bowls for fair sharing ---------- */
 function objStr(k,x,y,r,c){
@@ -606,6 +642,9 @@ function makeShare(it,v){
  svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.it,.pilearea');if(!t||t.classList.contains('dealt'))return;deal()});
  const el=h('div',{class:'sharew'},svg,h('div',{class:'sharebtns'},bDeal,bAll,bRe),msg);
  return{el,key:it.key,stop,setStage:s=>{stage=s;upd()},dealtN:()=>dealt,items}}
+/* island 11: a digital clock display standing on the sand, blue hours and orange minutes */
+function digDeco(x,y){const t=(dx,c,n)=>`<text x="${x+dx}" y="${y-25}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="${c}">${n}</text>`;
+ return `<rect x="${x-34}" y="${y-8}" width="12" height="14" rx="3" fill="#5b6f78"/><rect x="${x+22}" y="${y-8}" width="12" height="14" rx="3" fill="#5b6f78"/><rect x="${x-46}" y="${y-68}" width="92" height="64" rx="10" fill="#2b3f48" stroke="#fff8e8" stroke-width="3"/><rect x="${x-39}" y="${y-61}" width="78" height="50" rx="6" fill="#0b161b"/>`+t(-20,'#2f7bff','10')+t(20,'#ff8a1f','45')+`<circle cx="${x}" cy="${y-41}" r="2.8" fill="#e8f1f5"/><circle cx="${x}" cy="${y-30}" r="2.8" fill="#e8f1f5"/>`+rock(x-54,y+16,.8)+rock(x+52,y+12,.9)}
 function hoopDeco(x,y){return `<path d="M${x-34} ${y+14}V${y-62}" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><rect x="${x-40}" y="${y-84}" width="10" height="44" rx="3" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-30} ${y-48}h14" stroke="#1b3a40" stroke-width="4"/><ellipse cx="${x-4}" cy="${y-46}" rx="20" ry="6" fill="none" stroke="#ff7a5f" stroke-width="4"/><path d="M${x-22} ${y-44}l6 22h32l6-22M${x-10} ${y-42}l3 22M${x+6} ${y-42}l-3 22" fill="none" stroke="#fff8e8" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x+40}" cy="${y+8}" r="11" fill="#ff9a3c" stroke="#9a4a10" stroke-width="2.5"/><path d="M${x+29} ${y+8}h22M${x+40} ${y-3}v22" stroke="#9a4a10" stroke-width="2"/>`+rock(x-46,y+14,.8)}
 /* ---------- item pools ---------- */
 //#POOLS-START
@@ -876,6 +915,166 @@ function pool10(){const r=[];
   r.push(fairItem(c,eq));r.push(fairItem(SCTX[(k+q+1)%SCTX.length],un.slice(q%k).concat(un.slice(0,q%k))))}
  for(const lvl of [4,5,6])for(const t of TBL[lvl])for(let f=2;f<=10;f++){r.push(multItem(t,f,lvl));r.push(divItem(t,f,lvl))}
  return r}
+/* island 11: Digitala klockan. Only the digital clock. Every item starts with the big display (blue hours, orange minutes). Stages: 1 hours or minutes, 2 digital to analog and setting the clock, 3 analog to digital, 4 digital and Swedish words, 5 afternoon and evening, 6 how long until */
+const M5=[5,10,15,20,25,30,35,40,45,50,55];
+const mk11=o=>{const it=mk(Object.assign({isl:11,sm:true,vis0:true},o));if(o.label)it.label=o.label;return it};
+const dgv=(h,m,o)=>Object.assign({t:'dg',h,m},o||{});
+/* a digital time read out loud as digits: 07:40 sju fyrtio */
+const spkT=(h,m)=>(h===0?'noll noll':numW(h))+' '+(m===0?'noll noll':m<10?'noll '+numW(m):numW(m));
+const cDig=(h,m)=>({v:dig(h,m),pic:{k:'dig',h,m},t:'',al:dig(h,m)});
+const cClkC=(h,m)=>cP(clkKey(h,m),{k:'clk',h:h12(h),m,col:1});
+/* two wrong options out of a list of candidates, starting at a different place for each item */
+const pick2=(cands,key,bad,k)=>{const r=k%cands.length,seen=new Set([bad]),out=[];for(const c of cands.slice(r).concat(cands.slice(0,r))){const s=key(c);if(!seen.has(s)){seen.add(s);out.push(c);if(out.length>=2)break}}return out};
+/* the same, but the first options in `first` always come first (the typical mix-up), the rest rotate */
+const pickF=(first,rest,key,bad,k)=>{const r=k%rest.length,seen=new Set([bad]),out=[];for(const c of first.concat(rest.slice(r),rest.slice(0,r))){const s=key(c);if(!seen.has(s)){seen.add(s);out.push(c);if(out.length>=2)break}}return out};
+const mir=m=>(60-m)%60;
+const COLORS11='Titta på klockan. De blå siffrorna är timmar. De orange siffrorna är minuter.';
+/* stage 1: hours or minutes? */
+const hm11=(h,m,askM)=>{const a=p2(h),b=p2(m),ok=askM?b:a,t=dig(h,m),w=askM?'minuterna':'timmarna';
+ return mk11({stg:1,kind:'hm',key:`11:hm${h}:${m}:${askM?'m':'h'}`,qtext:`Klockan visar ${t}. Vilket tal är ${w}?`,spk:`Klockan visar ${spkT(h,m)}. Vilket tal är ${w}?`,ans:ok,ax:[ok],
+  choices:[a,b,a+b].map(x=>cT(x,x)),vis:dgv(h,m,{an1:true}),
+  steps:[A(COLORS11,0),A('Kolonet delar klockan i två delar. Siffrorna före kolonet är en sak och siffrorna efter kolonet är en annan.',1),A(`Timmarna är ${a}, de blå siffrorna. Minuterna är ${b}, de orange siffrorna.`,1)],
+  hint:'Nästan! Titta på färgerna. Timmarna är de blå siffrorna och minuterna är de orange.',
+  praise:askM?['Du hittade minuterna!',`Minuterna är de orange siffrorna: ${b}. Rätt!`,'Bra! Efter kolonet står minuterna.']:['Du hittade timmarna!',`Timmarna är de blå siffrorna: ${a}. Rätt!`,'Bra! Före kolonet står timmarna.']})};
+const min11=(h,m)=>{const t=dig(h,m);
+ return mk11({stg:1,kind:'minafter',key:`11:min${h}:${m}`,qtext:`Hur många minuter efter hela timmen visar ${t}?`,spk:`Hur många minuter efter hela timmen visar ${spkT(h,m)}?`,ans:m,ax:[String(m)],vis:dgv(h,m,{an1:true}),
+  steps:[A(COLORS11,0),A('Hela timmen är när det är noll minuter. Minuterna efter hela timmen är de orange siffrorna, efter kolonet.',1),A(`Minuterna är ${m}. Det är ${m} minuter efter hela timmen.`,1)],
+  hint:'Nästan! Titta på de orange siffrorna efter kolonet. De visar minuterna.',
+  praise:['Du hittade minuterna!',`${m} minuter efter hela timmen. Rätt!`,'Du läste de orange siffrorna!']})};
+const fact11=(key,q,ans,ch,h,m,hint,s1,s2,last,praise)=>mk11({stg:1,kind:'fact',key:'11:'+key,qtext:q,spk:q,ans,ax:[String(ans)],choices:ch.map(n=>cT(n,n)),vis:dgv(h,m,{}),steps:[A(COLORS11,0),A(s1,1),A(s2,1),A(last,1)],hint,praise});
+const roll11=h=>{const nh=(h+1)%24,ok=dig(nh,0),t=dig(h,59);
+ return mk11({stg:1,kind:'roll',key:`11:roll${h}`,inv:true,qtext:`Klockan visar ${t}. Vad visar den en minut senare?`,spk:`Klockan visar ${spkT(h,59)}. Vad visar den en minut senare?`,ans:ok,ax:[ok],
+  choices:[cDig(nh,0),cDig(h,60),h===23?cDig(24,0):cDig(h,0)],vis:dgv(h,59,{}),
+  steps:[A(COLORS11,0),A('Titta på de orange siffrorna. De går upp till en viss siffra. Sedan börjar de om från noll, och de blå siffrorna går upp ett steg.',1),A(`Efter ${t} kommer ${ok}. Minuterna börjar om och timmen går upp ett steg.`,1)],
+  hint:'Nästan! Titta på de orange siffrorna. När de har gått så högt de kan, börjar de om och de blå siffrorna går upp ett steg.',
+  praise:['Minuterna började om!',`Efter ${t} kommer ${ok}. Rätt!`,'Du vet vad som händer efter sista minuten!']})};
+const valid11=(h,m)=>{const t=p2(h)+':'+p2(m),okH=h<=23,okM=m<=59,ok=okH&&okM,ans=ok?'ja':'nej';
+ const hint=ok?'Nästan! Titta på de blå siffrorna och de orange siffrorna var för sig. Tänk på hur många timmar ett dygn har och hur många minuter en timme har.':okM?'Nästan! Titta på de blå siffrorna, timmarna. Tänk på hur många timmar ett dygn har.':'Nästan! Titta på de orange siffrorna, minuterna. Tänk på hur många minuter en timme har.';
+ const last=ok?`Ja. ${t} går bra. Timmarna går upp till 23 och minuterna går upp till 59.`:okM?'Nej. Timmarna går bara upp till 23. Sedan börjar dygnet om på 00.':'Nej. Minuterna går bara upp till 59. Sedan blir det en ny timme.';
+ return mk11({stg:1,kind:'valid',key:`11:val${h}:${m}`,inv:!ok,qtext:`Kan en digital klocka visa ${t}?`,spk:`Kan en digital klocka visa ${numW(h)} och ${numW(m)}?`,ans,ax:[ans],choices:[cT('ja','Ja'),cT('nej','Nej')],vis:dgv(h,m,{}),
+  steps:[A(COLORS11,0),A(okM?(okH?'Titta på de blå siffrorna och de orange siffrorna var för sig. Är de möjliga?':'Tänk på hur många timmar ett dygn har. Hur högt kan de blå siffrorna gå?'):'Tänk på hur många minuter en timme har. Hur högt kan de orange siffrorna gå?',1),A(last,1)],
+  hint,praise:ok?['Det går bra att visa!','Rätt! Timmarna och minuterna ryms.','Du kontrollerade både timmar och minuter!']:['Bra att du såg att det inte går!','Rätt! Så högt kan den siffran inte gå.','Du vet hur högt timmar och minuter kan gå!']})};
+/* stage 2: digital to analog, and setting the clock */
+/* wrong analog clocks: hour and minute swapped (03:40 becomes 08:15), the minute hand at the number of the tens digit (40 read as 4), the hour hand at the wrong hour */
+const aClk11=(h,m)=>[[[m/5||12,(h*5)%60]],[[h,(Math.floor(m/10)*5)%60],[h12(h+1),m],[h12(h+11),m]]];
+const d2a11=(h,m)=>{const t=dig(h,m),ds=pickF(aClk11(h,m)[0],aClk11(h,m)[1],([a,b])=>clkKey(a,b),clkKey(h,m),h+m/5),n5=m/5||12;
+ return mk11({stg:2,kind:'d2a',key:`11:d2a${h}:${m}`,qtext:'Vilken klocka visar samma tid?',spk:'Vilken klocka visar samma tid som den digitala klockan?',ans:clkKey(h,m),ax:[],label:`Digital ${t} till visare`,
+  choices:[cClkC(h,m)].concat(ds.map(([a,b])=>cClkC(a,b))),vis:dgv(h,m,{blank1:true}),
+  steps:[A(COLORS11,0),A('Börja med minuterna, de orange siffrorna. Varje siffra på klockan är fem minuter. Räkna femtal.',1),A('Titta sedan på timmarna, de blå siffrorna. Den korta visaren ska peka nära den siffran.',1),
+   A(m===0?`Rätt klocka har den korta visaren på ${h} och den långa visaren rakt upp, på 12. Hel timme är noll minuter.`:`Rätt klocka har den korta visaren nära ${h} och den långa visaren på ${n5}. ${m} minuter är ${n5} femtal.`,1)],
+  hint:'Nästan! Titta på färgerna. De blå siffrorna är timmen, och den korta visaren ska peka nära den. De orange siffrorna är minuterna, och den långa visaren visar dem.',
+  praise:['Du hittade rätt klocka!',`Klockan ${t}. Rätt bild!`,'Du kopplade ihop siffrorna och visarna!']})};
+const set11=(h,m,stg)=>{const t=dig(h,m),n5=m/5||12;
+ return mk11({stg,kind:'set',setter:true,colr:true,key:`11:set${h}:${m}`,qtext:`Ställ klockan på ${t}.`,spk:`Ställ klockan på ${spkT(h,m)}. Dra visarna.`,ans:t,ax:[t,`${h}:${p2(m)}`],th:h,tm:m,vis:dgv(h,m,{}),
+  steps:[A(COLORS11,0),A('Börja med timmen, de blå siffrorna. Dra den korta visaren till rätt siffra.',1),A('Sedan minuterna, de orange siffrorna. Varje siffra på klockan är fem minuter. Dra den långa visaren till rätt siffra.',1),
+   A(m===0?`Den korta visaren ska peka på ${h} och den långa visaren rakt upp, på 12. Då visar klockan ${t}.`:`Den korta visaren ska peka nära ${h} och den långa visaren på ${n5}. Då visar klockan ${t}.`,1)],
+  hint:'Nästan! Titta på färgerna. De blå siffrorna är timmen, och den korta visaren visar den. De orange siffrorna är minuterna, och den långa visaren visar dem.',
+  praise:['Du ställde klockan rätt!',`Klockan visar ${t}. Bra jobbat!`,'Du drog visarna till rätt ställe!']})};
+/* stage 3: analog to digital */
+/* wrong digital times: hour and minute swapped, the number the minute hand points at read as minutes (hand at 8 read as 08), the wrong hour */
+const dClk11=(h,m)=>[[[m/5||12,(h*5)%60]],[[h,m/5||12],[h12(h+1),m],[h12(h+11),m]]];
+const a2d11=(h,m)=>{const t=dig(h,m),ds=pickF(dClk11(h,m)[0],dClk11(h,m)[1],([a,b])=>dig(a,b),t,h+m/5),n5=m/5||12;
+ return mk11({stg:3,kind:'a2d',key:`11:a2d${h}:${m}`,qtext:'Vilken digital tid visar klockan?',spk:'Vilken digital tid visar klockan?',ans:t,ax:[t,`${h}:${p2(m)}`],label:`Visare ${t} till digital`,
+  choices:[cDig(h,m)].concat(ds.map(([a,b])=>cDig(a,b))),vis:dgv(h,m,{q:true,an:true}),
+  steps:[A('Titta på klockan. Den korta visaren är timvisaren. Den långa visaren är minutvisaren.',0),A('Titta på den korta visaren. Timmen är den siffra som den står på eller just har gått förbi. Det blir de blå siffrorna.',1),A('Titta på den långa visaren. Räkna femtal från 12 dit den pekar. Det blir de orange siffrorna.',1),
+   A(`Den korta visaren är vid ${h}, så timmarna är ${p2(h)}. Den långa visaren pekar på ${n5}, och ${n5} femtal är ${m} minuter. Klockan är ${t}.`,1)],
+  hint:'Nästan! Titta på klockan. Den korta visaren ger timmen, de blå siffrorna. Den långa visaren ger minuterna, de orange siffrorna.',
+  praise:['Du läste av klockan!',`Klockan är ${t}. Rätt!`,'Du skiljer på den korta och den långa visaren!']})};
+/* stage 4: digital time and Swedish words */
+const WH11=m=>m===0?'Minutvisaren pekar rakt upp, på hel timme. Då säger man bara timmen.'
+ :m===15?'Minutvisaren pekar åt höger. Det är en kvart efter hel timme.'
+ :m===30?'Minutvisaren pekar rakt ned. Det är halvvägs till nästa timme.'
+ :m===45?'Minutvisaren pekar åt vänster. Det är en kvart kvar till nästa timme.'
+ :m===25?'Minutvisaren är på väg mot halv. Det är fem minuter kvar till halv.'
+ :m===35?'Minutvisaren har gått förbi halv. Det är fem minuter efter halv.'
+ :m===55?'Minutvisaren är nästan uppe vid hel timme igen. Det är fem minuter kvar till nästa timme.'
+ :m<30?'Minutvisaren har gått förbi hel timme och är på väg mot halv. Räkna minuterna efter hel timme.'
+ :'Minutvisaren har gått förbi halv och är på väg mot hel timme. Räkna minuterna som är kvar till nästa timme.';
+const wsteps11=(m,last)=>[A('Titta på klockan. Hel timme, halv och kvart har olika platser på klockan.',0),A(WH11(m),1),A(m===0?'Vid hel timme pekar den korta visaren på timmen.':m>=25?'Efter halv säger man timmen som kommer härnäst. Den korta visaren är på väg dit.':'Före halv säger man timmen som den korta visaren just har gått förbi.',1),A(last,1)];
+const wordC11=(h,m)=>m===0?[[h12(h+11),30],[h,15],[h,45],[h12(h+1),0],[h12(h+11),0]]:m===30?[[h12(h+1),30],[h12(h+11),30],[h,15],[h,45]]:[[h,mir(m)],[h12(h+1),m],[h12(h+11),m],[h12(h+1),mir(m)],[h12(h+11),mir(m)]];
+const d2w11=(h,m)=>{const t=dig(h,m),w=timeSay(h,m),ds=pick2(wordC11(h,m),([a,b])=>timeSay(a,b),w,h+m/5);
+ return mk11({stg:4,kind:'d2w',key:`11:d2w${h}:${m}`,qtext:`Klockan visar ${t}. Vad säger man?`,spk:`Klockan visar ${spkT(h,m)}. Vad säger man?`,ans:w,ax:[w],
+  choices:[w].concat(ds.map(([a,b])=>timeSay(a,b))).map(x=>cT(x,x)),vis:dgv(h,m,{an:true,wl:true}),steps:wsteps11(m,`Man säger ${w}.`),
+  hint:'Nästan! '+WH11(m),praise:['Du kan klockans ord!',`${t} säger man ${w}. Rätt!`,'Du läste både siffrorna och klockan!']})};
+const w2d11=(h,m)=>{const t=dig(h,m),w=timeSay(h,m),ds=pick2(wordC11(h,m),([a,b])=>dig(a,b),t,h+m/5),q=`Klockan är ${w}. Vad visar klockan?`;
+ return mk11({stg:4,kind:'w2d',key:`11:w2d${h}:${m}`,qtext:q,spk:q,ans:t,ax:[t,`${h}:${p2(m)}`],
+  choices:[cDig(h,m)].concat(ds.map(([a,b])=>cDig(a,b))),vis:dgv(h,m,{q:true,an1:true,wl:true}),steps:wsteps11(m,`${cap(w)} är ${t}. Timmarna är ${p2(h)} och minuterna är ${p2(m)}.`),
+  hint:'Nästan! '+WH11(m),praise:['Du kan klockans ord!',`${cap(w)} är ${t}. Rätt!`,'Du vet vad orden betyder!']})};
+/* stage 5: afternoon and evening, 24 hours */
+const eLit11=(hr,m)=>`${numW(m)} över ${hourWord(hr)}`;
+const eSay11=(hr,m)=>{const t=dig(hr,m),w=timeSay(hr,m),lit=eLit11(hr,m),wr=timeSay(h12(h12(hr)+2),m),a=hr-12;
+ return mk11({stg:5,kind:'esay',key:`11:es${hr}:${m}`,qtext:`Klockan visar ${t}. Vad säger man på en vanlig klocka?`,spk:`Klockan visar ${spkT(hr,m)}. Vad säger man på en vanlig klocka?`,ans:w,ax:[w],
+  choices:[w,lit,wr].map(x=>cT(x,x)),vis:dgv(hr,m,{an1:true}),
+  steps:[A(`Titta på de blå siffrorna. Efter 12 räknar man vidare: ${exTxt(hr)} och så vidare.`,0),A('Ta bort 12 från de blå siffrorna. Då får du timmen på en vanlig klocka.',1),A('Titta sedan på de orange siffrorna, minuterna, och säg tiden med klockans ord.',1),A(`${hr} minus 12 är ${a}. På en vanlig klocka säger man ${w}.`,1)],
+  hint:`Nästan! Efter 12 räknar man vidare: ${exTxt(hr)} och så vidare. Ta bort 12.`,
+  praise:['Du räknade vidare efter 12!',`${t} säger man ${w}. Rätt!`,'Du kan klockans ord även på eftermiddagen!']})};
+const eC11=(hr,m)=>{const a=hr-12,c=[[hr-10,m],[h12(a+1),m],[h12(a+11),m],[a,mir(m)||30]].filter(([x])=>x>=1&&x<=12);return c};
+const eClk11=(hr,m)=>{const t=dig(hr,m),a=hr-12,ds=pick2(eC11(hr,m),([x,y])=>clkKey(x,y),clkKey(a,m),hr+m/5),n5=m/5||12;
+ return mk11({stg:5,kind:'eclk',key:`11:ec${hr}:${m}`,qtext:`Klockan är ${t}. Hur ser en vanlig klocka ut?`,spk:`Klockan är ${spkT(hr,m)}. Hur ser en vanlig klocka ut?`,ans:clkKey(a,m),ax:[],label:`Digital ${t} till vanlig klocka`,
+  choices:[cClkC(a,m)].concat(ds.map(([x,y])=>cClkC(x,y))),vis:dgv(hr,m,{}),
+  steps:[A(`Titta på de blå siffrorna. Efter 12 räknar man vidare: ${exTxt(hr)} och så vidare.`,0),A('Ta bort 12 från de blå siffrorna. Då får du timmen på en vanlig klocka.',1),A('Titta sedan på de orange siffrorna. Varje siffra på klockan är fem minuter.',1),A(`${hr} minus 12 är ${a}. Den korta visaren pekar nära ${a} och den långa visaren på ${n5}.`,1)],
+  hint:`Nästan! Efter 12 räknar man vidare: ${exTxt(hr)} och så vidare. Ta bort 12.`,
+  praise:['Du hittade rätt klocka!',`${t} är ${a} på en vanlig klocka. Rätt!`,'Du räknade vidare efter 12. Bra!']})};
+const eAm11=(h,m)=>{const t=dig(h,m),pm=h>=12,ans=pm?'em':'fm';
+ return mk11({stg:5,kind:'eam',key:`11:ea${h}:${m}`,qtext:`Är ${t} på förmiddagen eller eftermiddagen?`,spk:`Är ${spkT(h,m)} på förmiddagen eller eftermiddagen?`,ans,ax:pm?['eftermiddag','eftermiddagen']:['förmiddag','förmiddagen'],
+  choices:[cT('fm','Förmiddagen'),cT('em','Eftermiddagen')],vis:dgv(h,m,{an1:true}),
+  steps:[A(COLORS11,0),A('Klockan tolv är mitt på dagen. Titta på de blå siffrorna: är de före eller efter tolv?',1),A(pm?`${h} är efter tolv. Då är det eftermiddag.`:`${h} är före tolv. Då är det förmiddag.`,1)],
+  hint:'Nästan! Titta på de blå siffrorna, timmarna. Mitt på dagen är klockan tolv. Efter 12 räknar man vidare.',
+  praise:pm?['Eftermiddag, efter tolv!',`${t} är på eftermiddagen. Rätt!`,'Du vet var mitt på dagen går!']:['Förmiddag, före tolv!',`${t} är på förmiddagen. Rätt!`,'Du vet var mitt på dagen går!']})};
+const eD2_11=(a,m)=>{const hr=a+12,t=dig(hr,m);
+ return mk11({stg:5,kind:'ed2',key:`11:ed${a}:${m}`,qtext:'Det är eftermiddag. Vad visar en digital klocka?',spk:'Det är eftermiddag. Vad visar en digital klocka?',ans:t,ax:[t,`${hr}:${p2(m)}`],label:`Eftermiddag ${a}:${p2(m)} till digital`,
+  choices:[cDig(hr,m),cDig(a,m),cDig(a+10,m)],vis:dgv(a,m,{q:true,an:true}),
+  steps:[A('Titta på klockan. Det är eftermiddag, så den digitala klockan räknar vidare efter 12.',0),A(`Efter 12 räknar man vidare: ${exTxt(hr)} och så vidare. Lägg till 12 på timmen.`,1),A('Minuterna är samma, de orange siffrorna.',1),A(`Den korta visaren pekar på ${a}. ${a} plus 12 är ${hr}. Klockan är ${t}.`,1)],
+  hint:`Nästan! Efter 12 räknar man vidare: ${exTxt(hr)} och så vidare. Lägg till 12.`,
+  praise:['Du lade till 12!',`På eftermiddagen visar den digitala klockan ${t}. Rätt!`,'Du kan växla mellan klockorna!']})};
+/* stage 6: how long until. Spans are at most an hour. Any minute is allowed (big) */
+const addMin=(h,m,d)=>{const t=h*60+m+d;return[Math.floor(t/60)%24,t%60]};
+const fSteps11=(m,d,last)=>[A('Titta på klockan. Den visar när det börjar. Räkna minuter framåt, åt samma håll som visarna går.',0),A(m+d>60?'Gå först till nästa hela timme. Räkna hur många minuter det är dit. Räkna sedan resten.':'Räkna femtal på klockan från början till slutet, och sedan minuterna som blir över.',1),A(last,1)];
+const fHint11='Nästan! Hur många minuter går minutvisaren från början till slutet? Räkna femtal på klockan, eller gå först till nästa hela timme.';
+const fLast11=(a,b,m,d)=>m+d>60?`Från ${a} till ${b}: först ${60-m} minuter till nästa hela timme, sedan ${(m+d)%60} minuter till. ${60-m} och ${(m+d)%60} är ${d}.`:m+d===60?`Från ${a} till ${b} är det ${d} minuter. ${m} och ${d} blir 60, en hel timme.`:`Från ${a} till ${b} är det ${d} minuter.`;
+const until11=(h,m)=>{const d=60-m,[h2]=addMin(h,m,d),a=dig(h,m),b=dig(h2,0),q=`Klockan är ${a}. Hur många minuter är det kvar till ${b}?`;
+ return mk11({stg:6,kind:'until',key:`11:fu${h}:${m}`,big:m%5!==0,qtext:q,spk:`Klockan är ${spkT(h,m)}. Hur många minuter är det kvar till ${spkT(h2,0)}?`,ans:d,ax:[String(d)],vis:dgv(h,m,{an:true,arc:[m,m+d]}),
+  steps:fSteps11(m,d,fLast11(a,b,m,d)),hint:fHint11,praise:['Du räknade minuterna!',`Det är ${d} minuter kvar. Rätt!`,'Du räknade fram till hela timmen!']})};
+const bus11=(h,m,d)=>{const [h2,m2]=addMin(h,m,d),a=dig(h,m),b=dig(h2,m2),q=`Bussen går ${b}. Klockan är ${a}. Hur länge är det kvar? Svara i minuter.`;
+ return mk11({stg:6,kind:'bus',key:`11:fb${h}:${m}:${d}`,big:m%5!==0||d%5!==0,qtext:q,spk:`Bussen går ${spkT(h2,m2)}. Klockan är ${spkT(h,m)}. Hur länge är det kvar? Svara i minuter.`,ans:d,ax:[String(d)],vis:dgv(h,m,{an:true,arc:[m,m+d]}),
+  steps:fSteps11(m,d,fLast11(a,b,m,d)),hint:fHint11,praise:['Du hann räkna ut det!',`Det är ${d} minuter kvar till bussen. Rätt!`,'Du räknade tiden mellan två klockslag!']})};
+const film11=(h,m,d)=>{const [h2,m2]=addMin(h,m,d),a=dig(h,m),b=dig(h2,m2),q=`Filmen börjar ${a} och är slut ${b}. Hur många minuter är den?`;
+ return mk11({stg:6,kind:'film',key:`11:ff${h}:${m}:${d}`,big:m%5!==0||d%5!==0,qtext:q,spk:`Filmen börjar ${spkT(h,m)} och är slut ${spkT(h2,m2)}. Hur många minuter är den?`,ans:d,ax:[String(d)],vis:dgv(h,m,{an:true,arc:[m,m+d]}),
+  steps:fSteps11(m,d,fLast11(a,b,m,d)),hint:fHint11,praise:['Du räknade filmens längd!',`Filmen är ${d} minuter. Rätt!`,'Du räknade tiden mellan start och slut!']})};
+function pool11(){const r=[],seen=new Set(),add=it=>{if(!seen.has(it.key)){seen.add(it.key);r.push(it)}};
+ /* A: hours or minutes? */
+ add(hm11(14,25,false));add(hm11(14,25,true));add(min11(7,40));
+ for(let hr=1;hr<=23;hr++){const m1=M5[(hr*3)%11],m2=M5[(hr*5+4)%11];if(p2(hr)!==p2(m1))add(hm11(hr,m1,false));if(p2(hr)!==p2(m2))add(hm11(hr,m2,true))}
+ for(const hr of [3,4,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22])add(min11(hr,M5[(hr*7)%11]));
+ add(fact11('dygn1','Hur många timmar har ett dygn?',24,[12,24,60],23,59,'Nästan! Titta på de blå siffrorna, timmarna. Den här klockan visar den sista timmen på dygnet. Efter den börjar dygnet om.','Klockan börjar på 00:00, mitt i natten. Timmarna räknas upp, och den här klockan visar den sista.','Efter den sista timmen börjar dygnet om från 00.','Timmarna går från 00 till 23. Det är 24 timmar i ett dygn.',['Ett dygn har 24 timmar!','Rätt! Från 00 till 23 är 24 timmar.','Du räknade timmarna rätt!']));
+ add(fact11('dygn2','Hur många timmar går det från midnatt till midnatt?',24,[12,24,100],0,0,'Nästan! Titta på de blå siffrorna. Klockan är 00:00 nu. Hur många olika timmar hinner den visa innan den är tillbaka på 00?','Klockan visar 00:00 mitt i natten. Sedan går timmarna upp, en i taget.','Den kommer upp till 23. Sedan är det midnatt igen, och dygnet börjar om.','Från midnatt till midnatt är det 24 timmar. Det är ett helt dygn.',['Från midnatt till midnatt är 24 timmar!','Rätt! Ett helt dygn.','Du vet hur långt ett dygn är!']));
+ add(fact11('tim1','Hur många minuter har en timme?',60,[24,60,100],9,59,'Nästan! Titta på de orange siffrorna, minuterna. Den här klockan visar den sista minuten i timmen. Efter den börjar en ny timme.','Minuterna räknas upp från 00. Den här klockan visar den sista minuten.','Efter den sista minuten börjar minuterna om, och timmen går upp ett steg.','Minuterna går från 00 till 59. Det är 60 minuter i en timme.',['En timme har 60 minuter!','Rätt! Från 00 till 59 är 60 minuter.','Du räknade minuterna rätt!']));
+ add(fact11('tim2','Hur många minuter går det på en timme?',60,[30,60,100],14,59,'Nästan! Titta på de orange siffrorna. Klockan visar 14:59. Vad händer en minut senare?','Minuterna räknas upp en i taget från 00.','Efter 59 börjar de om och timmen går upp ett steg. Då har det gått en hel timme.','Från 00 till 59 och en minut till är 60 minuter. Det är en hel timme.',['En timme har 60 minuter!','Rätt! 60 minuter är en timme.','Du vet hur lång en timme är!']));
+ for(const hh of [3,7,9,11,12,14,17,19,23])add(roll11(hh));
+ for(const [hh,mm] of [[8,75],[12,60],[14,90],[3,68],[16,99],[21,61],[25,10],[30,15],[27,40],[23,45],[19,59],[7,30],[21,5],[15,48],[0,15],[12,34]])add(valid11(hh,mm));
+ /* B: digital to analog, and setting the clock */
+ for(let hh=1;hh<=12;hh++){M5.concat([0]).forEach(mm=>add(d2a11(hh,mm)))}
+ add(set11(9,25,2));add(set11(4,50,3));
+ for(let hh=1;hh<=12;hh++){[0,5,10,15,20,25,30].forEach((mm,k)=>{if((hh+k)%4===0)add(set11(hh,mm,2))});[35,40,45,50,55].forEach((mm,k)=>{if((hh+k)%3===0)add(set11(hh,mm,3))})}
+ /* C: analog to digital */
+ for(let hh=1;hh<=12;hh++){M5.concat([0]).forEach(mm=>add(a2d11(hh,mm)))}
+ /* D: digital time and words */
+ for(let hh=1;hh<=12;hh++){M5.concat([0]).forEach(mm=>{add(d2w11(hh,mm));add(w2d11(hh,mm))})}
+ /* E: afternoon and evening */
+ for(let hr=13;hr<=23;hr++){M5.forEach((mm,k)=>{if((hr+k)%2===0)add(eSay11(hr,mm));if((hr+k)%2===1)add(eClk11(hr,mm))})}
+ add(eSay11(16,40));add(eClk11(20,15));
+ for(const [hh,mm] of [[7,15],[9,40],[10,5],[11,50],[8,30],[12,20],[13,30],[14,10],[15,45],[17,5],[12,45],[16,25]])add(eAm11(hh,mm));
+ for(let a=1;a<=11;a++)[M5[(a*2)%11],M5[(a*4+1)%11],0].forEach(mm=>add(eD2_11(a,mm)));
+ /* F: how long until */
+ for(const hh of [6,7,8,9,10,11,13,14,15,16,17,18]){
+  for(let k=0;k<3;k++)add(until11(hh,M5[(hh*3+k*4)%11]));
+  add(until11(hh,[3,7,12,18,22,28,33,38,42,48,52,57][hh%12]));
+  add(bus11(hh,M5[(hh*2)%11],M5[(hh+3)%11]));add(bus11(hh,M5[(hh*5+1)%11],M5[(hh*3+2)%11]));
+  add(bus11(hh,[2,7,13,17,24,29,34,41,46,51,58,4][hh%12],[7,12,8,13,17,23,18,12,6,9,22,14][(hh+3)%12]));
+  add(film11(hh,[0,15,30,45][hh%4],[20,25,30,35,40,45,50,55,60][(hh*2)%9]));add(film11(hh,[30,45,15,0][hh%4],[60,45,40,50,35,55,30,25,20][(hh*5)%9]));
+  add(film11(hh,[0,15,30,45][(hh+1)%4],[42,37,53,26,48,57,31,44,28,52,39,21][hh%12]))}
+ add(until11(7,48));add(bus11(8,5,10));add(film11(18,30,45));
+ return r}
 /* warm-up items (island 0, known material) */
 const tioItem=a=>mk({isl:0,key:`w${a}+?=10`,qtext:`${a} + ? = 10`,ans:10-a,vis:{t:'tf',mode:'fill',a,b:10-a},
  steps:[A(`${a} och ${10-a} är tiokamrater.`,1),A(`${a} + ${10-a} = 10.`,1)],hint:'Nästan! Tänk på tiokamraten.',praise:['Tiokamraterna kan du!',`${a} och ${10-a} blir 10 - rätt!`]});
@@ -927,10 +1126,11 @@ const POOLS={
    [15,45].forEach(m=>{r.push(a2d(h,m));r.push(setItem(h,m));r.push(d2a(h,m))});[15,30,45].forEach(m=>{r.push(w2d(h,m));r.push(w2a(h,m))})}
   for(let hr=13;hr<=23;hr++){r.push(pmNum(hr));r.push(pmClk(hr))}
   return r},
- 10(){return pool10()}};
+ 10(){return pool10()},
+ 11(){return pool11()}};
 const CACHE={};
 const poolFor=i=>CACHE[i]||(CACHE[i]=POOLS[i]());
-/* "För lätt!": which items count as harder on each island. Islands 1-5 pull from the next island (not counted in the stars), 6-8 take the hardest 40 percent, 9 and 10 take later stages */
+/* "För lätt!": which items count as harder on each island. Islands 1-5 pull from the next island (not counted in the stars), 6-8 take the hardest 40 percent, 9, 10 and 11 take later stages */
 const hardness=it=>Math.max(0,...(((it.qtext||'')+' '+(it.pre||'')).match(/\d+/g)||[]).map(Number));
 const asHard=(it,o)=>Object.assign({},it,{hard:true,guided:false},o||{});
 function hardPool(isl,n){
@@ -939,6 +1139,7 @@ function hardPool(isl,n){
   return P.slice(0,Math.max(8,Math.ceil(P.length*.4))).map(it=>asHard(it))}
  if(isl===9){const cur=Math.min(5,lvlOf(n,TH9));return poolFor(9).filter(it=>it.stg>cur).map(it=>asHard(it))}
  if(isl===10){const cur=lvlOf(n,TH10);return poolFor(10).filter(it=>cur<6?it.stg>cur:(it.stg===6&&it.big)).map(it=>asHard(it))}
+ if(isl===11){const cur=lvlOf(n,TH11);return poolFor(11).filter(it=>cur<6?it.stg>cur:(it.stg===6&&it.big)).map(it=>asHard(it))}
  return[]}
 function warmItems(){const rest=[wdblItem(rnd(2,5)),tenItem(rnd(1,9)),rnd(0,1)?stepItem(rnd(3,8),rnd(1,2),true):stepItem(rnd(4,10),rnd(1,2),false)];
  return [tioItem(rnd(1,9))].concat(shuffle(rest))}
@@ -979,9 +1180,9 @@ const wordOf=b=>Object.assign({},b,{story:b.mf?pick(MISSW[b.mf])(b.ma,b.mc):pick
 //#POOLS-END
 
 /* ---------- map ---------- */
-/* ten islands: a snake of rows of 4, 3 and 3 in landscape (1000x690), two zigzag columns in portrait (600x1170) */
-const PL=[null,[125,105],[375,105],[625,105],[875,105],[875,330],[500,330],[125,330],[125,555],[500,555],[875,555]];
-const PP=[null,[155,100],[445,125],[445,350],[155,325],[155,550],[445,575],[445,800],[155,775],[155,1000],[445,1025]];
+/* eleven islands: a snake of rows of 4, 4 and 3 in landscape (1000x690), two zigzag columns in portrait (600x1395) */
+const PL=[null,[125,105],[375,105],[625,105],[875,105],[875,330],[625,330],[375,330],[125,330],[125,555],[500,555],[875,555]];
+const PP=[null,[155,100],[445,125],[445,350],[155,325],[155,550],[445,575],[445,800],[155,775],[155,1000],[445,1025],[445,1250]];
 const SC_L=.9,SC_P=.9;
 let view='map',mapMsg='',mapAnim=null,S=null,R=null;
 function palm(x,y,s){return `<path d="M${x} ${y}q${6*s} ${-22*s} ${-2*s} ${-44*s}" fill="none" stroke="#8a5a2b" stroke-width="${6*s}" stroke-linecap="round"/><path d="M${x-2*s} ${y-44*s}q${-26*s} ${-6*s} ${-36*s} ${14*s}M${x-2*s} ${y-44*s}q${24*s} ${-10*s} ${38*s} ${8*s}M${x-2*s} ${y-44*s}q${-8*s} ${-24*s} ${-30*s} ${-24*s}M${x-2*s} ${y-44*s}q${10*s} ${-26*s} ${32*s} ${-20*s}" fill="none" stroke="#3f9b52" stroke-width="${9*s}" stroke-linecap="round"/>`}
@@ -999,7 +1200,7 @@ function islandSvg(i,x,y,cur,sc){
   rock(x-42,y+8,.9)+rock(x+44,y+6,.9)+`<path d="M${x-44} ${y-2}q44 -34 88 0" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/><path d="M${x-30} ${y-14}v14M${x} ${y-20}v20M${x+30} ${y-14}v14" stroke="#8a5a2b" stroke-width="4"/>`,
   `<path d="M${x} ${y+12}v-44" stroke="#8a5a2b" stroke-width="5"/><rect x="${x-24}" y="${y-60}" width="48" height="30" rx="6" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x}" y="${y-37}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">?</text>`+rock(x+40,y+12,.8)+rock(x-38,y+10,.7),
   `<rect x="${x-14}" y="${y-54}" width="28" height="58" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><rect x="${x-14}" y="${y-32}" width="28" height="12" fill="#ff7a5f"/><path d="M${x-17} ${y-54}h34l-17 -18z" fill="#ff7a5f"/>`+rock(x-42,y+10,.9)+rock(x+38,y+12,.8),
-  `<rect x="${x-17}" y="${y-62}" width="34" height="74" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-23} ${y-62}h46l-23 -24z" fill="#ff7a5f" stroke="#1b3a40" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-38}" r="13" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M${x} ${y-38}v-8M${x} ${y-38}l6 4" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/><rect x="${x-6}" y="${y-6}" width="12" height="18" rx="6" fill="#8a5a2b"/>`+rock(x-44,y+12,.9)+rock(x+42,y+14,.8),hoopDeco(x,y)][i];
+  `<rect x="${x-17}" y="${y-62}" width="34" height="74" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-23} ${y-62}h46l-23 -24z" fill="#ff7a5f" stroke="#1b3a40" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-38}" r="13" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M${x} ${y-38}v-8M${x} ${y-38}l6 4" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/><rect x="${x-6}" y="${y-6}" width="12" height="18" rx="6" fill="#8a5a2b"/>`+rock(x-44,y+12,.9)+rock(x+42,y+14,.8),hoopDeco(x,y),digDeco(x,y)][i];
  s+=d;
  s+=`<circle cx="${x-70}" cy="${y-38}" r="21" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x-70}" y="${y-30}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">${i}</text>`;
  for(let k=0;k<3;k++){const on=k<st,nw=an&&k>=an.from&&k<an.to;
@@ -1009,8 +1210,8 @@ function islandSvg(i,x,y,cur,sc){
  if(cur&&state.companion)s+=`<svg x="${x+26}" y="${y-98}" width="70" height="70" viewBox="0 0 100 100">${COMP_INNER[state.companion]}</svg>`;
  return s+'</g></g>'}
 function mapSvg(land,cur){
- const W=land?1000:600,H=land?690:1170,P=land?PL:PP;
- let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med tio öar">`;
+ const W=land?1000:600,H=land?690:1395,P=land?PL:PP;
+ let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med elva öar">`;
  s+=`<rect x="-1500" y="-1500" width="4000" height="4000" fill="#0e7480"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.7}" ry="${H*.66}" fill="#128a93"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.54}" ry="${H*.5}" fill="#17a0a2" opacity=".75"/>`;
  for(let k=0;k<14;k++){const wx=(k*173+40)%W,wy=(k*257+60)%H;s+=`<path d="M${wx} ${wy}q15 -10 30 0t30 0" fill="none" stroke="#bfeee6" stroke-width="4" stroke-linecap="round" opacity=".4"/>`}
  let rt=`M${P[1][0]} ${P[1][1]}`;for(let i=2;i<=N;i++){const a=P[i-1],b=P[i],vert=land&&a[0]===b[0];rt+=` Q${(a[0]+b[0])/2+(land?(vert?(a[0]>500?90:-90):0):30)} ${(a[1]+b[1])/2-(land&&!vert?50:0)} ${b[0]} ${b[1]}`}
@@ -1034,7 +1235,7 @@ function renderMap(){
  mapAnim=null}
 function showMap(msg,anim,speakIt){S=null;R=null;mapMsg=msg||'';mapAnim=anim||null;renderMap();if(!state.companion)openChooser();else if(speakIt&&mapMsg)auto(mapMsg)}
 function onIsland(i){
- if(!unlocked(i)){mapMsg='Den ön ligger i dimma. Få två stjärnor på ön före, så öppnas den.';const m=document.getElementById('mapmsg');if(m)m.textContent=mapMsg;auto(mapMsg);return}
+ if(!unlocked(i)){mapMsg=i===11?'Den ön ligger i dimma. Få två stjärnor på Klockans ö, så öppnas den.':'Den ön ligger i dimma. Få två stjärnor på ön före, så öppnas den.';const m=document.getElementById('mapmsg');if(m)m.textContent=mapMsg;auto(mapMsg);return}
  startSession(i)}
 function openChooser(){
  if(document.getElementById('chooser'))return;
@@ -1060,7 +1261,7 @@ function openParents(){
   const sl=Object.keys(state.times).map(k=>state.times[k]).filter(m=>m.ms.length).sort((a,b)=>median(b.ms)-median(a.ms)).slice(0,6);
   if(!sl.length)body.append(h('p',{},'Inga tider än.'));
   sl.forEach(m=>body.append(h('div',{class:'row'},h('span',{},m.t),h('b',{},secs(median(m.ms))+(m.ms.length>1?` (${m.ms.length} gånger)`:'')))));
-  body.append(h('p',{class:'note'},'Tiden räknas från att frågan är uppläst tills hon svarar rätt på första försöket. Fel svar och genomgångar räknas inte. Hon ser ingen klocka själv. Ett pass öppnar nästa ö direkt bara om hon svarar rätt på allt och oftast inom 6 sekunder. På Uppställningens ö och Klockans ö räcker det att allt blir rätt direkt, tiden räknas inte där. \"Jag vet inte\" räknas aldrig som fel, men uppgiften räknas då inte som rätt direkt.'));
+  body.append(h('p',{class:'note'},'Tiden räknas från att frågan är uppläst tills hon svarar rätt på första försöket. Fel svar och genomgångar räknas inte. Hon ser ingen klocka själv. Ett pass öppnar nästa ö direkt bara om hon svarar rätt på allt och oftast inom 6 sekunder. På Uppställningens ö, Klockans ö och Digitala klockan räcker det att allt blir rätt direkt, tiden räknas inte där. \"Jag vet inte\" räknas aldrig som fel, men uppgiften räknas då inte som rätt direkt.'));
   body.append(h('h3',{},'Oftast missade uppgifter'));
   const ms=Object.keys(state.missed).map(k=>state.missed[k]).sort((a,b)=>b.n-a.n).slice(0,5);
   if(!ms.length)body.append(h('p',{},'Inga än.'));
@@ -1103,7 +1304,7 @@ function openParents(){
     h('button',{class:'btn small',type:'button',style:'background:#ffd9cf',onclick:()=>{state=blank();save();ov.remove();showMap('Nu börjar vi om!')}},'Ja, nollställ allt'),
     h('button',{class:'btn small',type:'button',onclick:draw},'Nej, behåll'))}},'Nollställ allt');
   const openBtn=h('button',{class:'btn small',type:'button',onclick:()=>{state.allOpen=!state.allOpen;save();draw()}},state.allOpen?'Lås öarna igen (de öppnas när hon klarar dem)':'Lås upp alla öar');
-  body.append(h('p',{class:'note'},state.allOpen?'Alla öar är upplåsta. Hon kan trycka på vilken ö som helst på kartan.':'Öarna öppnas en i taget. Klarar hon ett pass med allt rätt direkt öppnas nästa ö på en gång.'));
+  body.append(h('p',{class:'note'},state.allOpen?'Alla öar är upplåsta. Hon kan trycka på vilken ö som helst på kartan.':'Öarna öppnas en i taget. Klarar hon ett pass med allt rätt direkt öppnas nästa ö på en gång. Digitala klockan (ö 11) är en sidoö som bara tränar den digitala klockan. Den öppnas när Klockans ö har två stjärnor, eller med "Lås upp alla öar".'));
   act.append(openBtn,reset,h('button',{class:'btn main',type:'button',style:'min-height:48px;font-size:20px',onclick:()=>ov.remove()},'Stäng'));
   body.append(act)};
  const ov=h('div',{class:'overlay',id:'parents',role:'dialog','aria-modal':'true','aria-label':'För vuxna'},h('div',{class:'panel'},h('h2',{},'För vuxna'),body));
@@ -1156,8 +1357,8 @@ function startSession(forced,opts){
  const takeFrom=(pool,n)=>{const out=[];for(const it of shuffle(pool)){if(out.length>=n)break;if(used.has(it.key))continue;used.add(it.key);out.push(it)}return out};
  /* tapped an island on the map: skip the warm-up and go straight to that island */
  const warm=forced?[]:warmItems();warm.forEach(w=>used.add(w.key));
- /* islands 9 and 10: mostly the stage she is on, earlier stages less the better she does */
- const wFor=i=>i===9?weights9(state.stats[9].n,state.stats[9].last):i===10?weights10(state.stats[10].n,state.stats[10].last):null;
+ /* islands 9, 10 and 11: mostly the stage she is on, earlier stages less the better she does */
+ const wFor=i=>i===9?weights9(state.stats[9].n,state.stats[9].last):i===10?weights10(state.stats[10].n,state.stats[10].last):i===11?weights11(state.stats[11].n,state.stats[11].last):null;
  const wT=wFor(isl);
  const takeT=n=>{const pool=poolFor(isl).filter(it=>!used.has(it.key));let out=wsample(pool,it=>wT[it.stg],n);if(out.length<n)out=out.concat(shuffle(pool.filter(it=>!out.includes(it))).slice(0,n-out.length));out.forEach(it=>used.add(it.key));return out.sort((a,b)=>a.stg-b.stg)};
  const main=(wT?takeT(8):takeFrom(poolFor(isl),8)).map((it,k)=>k<2&&isl>=9&&state.stats[isl].n<8?Object.assign({},it,{guided:true}):it);
@@ -1285,9 +1486,9 @@ function showItem(){
  /* island 9 shows its picture from the start, so there is no "Visa bild" there */
  R.vis.replaceChildren();R.vis.hidden=true;R.pic.hidden=!it.vis||!!it.vis0;if(it.vis&&it.vis0)drawVisual(it,0);
  R.chs.replaceChildren();
- if(it.choices){S.cho=shuffle(it.choices);R.chs.classList.toggle('words',S.cho.every(c=>!c.pic)&&S.cho.some(c=>String(c.t||'').length>5));S.cho.forEach((c,k)=>{const b=h('button',{class:'cbtn',type:'button','aria-label':c.t||('Val '+(k+1)),onclick:()=>pickChoice(c,b)});if(c.pic)b.append(picNode(c.pic));if(c.t)b.append(h('span',{class:c.pic?'cl9':''},c.t));R.chs.append(b)})}
+ if(it.choices){S.cho=shuffle(it.choices);R.chs.classList.toggle('words',S.cho.every(c=>!c.pic)&&S.cho.some(c=>String(c.t||'').length>5));S.cho.forEach((c,k)=>{const b=h('button',{class:'cbtn',type:'button','aria-label':c.al||c.t||('Val '+(k+1)),onclick:()=>pickChoice(c,b)});if(c.pic)b.append(picNode(c.pic));if(c.t)b.append(h('span',{class:c.pic?'cl9':''},c.t));R.chs.append(b)})}
  R.clockBox.replaceChildren();R.clockBox.hidden=!it.setter;
- if(it.setter){const cs=clockSetter(it.th===12&&it.tm===0?{h:3,m:0}:{h:12,m:0});S.clk=cs.get();R.clockBox.append(cs.el)}
+ if(it.setter){const cs=clockSetter(it.th===12&&it.tm===0?{h:3,m:0}:{h:12,m:0},null,it.colr?{hc:HC,mc:MC}:null);S.clk=cs.get();R.clockBox.append(cs.el)}
  R.next.textContent=(S.p===S.phases.length-1&&S.i===ph.items.length-1)?'Till kartan':'Nästa';
  clearDraw();
  ansUI();
@@ -1382,8 +1583,8 @@ function tooEasy(){
  save();
  awardMod('lat');
  const ph=S.phases[1],cnt=ph.items.length-S.i,hard=master?[]:pickHard(isl,cnt);
- if(!hard.length&&isl<N){offerNext(isl);return}
- if(!hard.length){R.fbText.textContent='Bra att du säger till! Du är redan på den svåraste ön, så vi fortsätter här.';auto(R.fbText.textContent);ansUI();return}
+ if(!hard.length&&isl<MAINN){offerNext(isl);return}
+ if(!hard.length){R.fbText.textContent=isl===11?'Bra att du säger till! Du är redan på den svåraste nivån här, så vi fortsätter här.':'Bra att du säger till! Du är redan på den svåraste ön, så vi fortsätter här.';auto(R.fbText.textContent);ansUI();return}
  ph.items.splice(S.i,cnt,...hard);S.itemNo--;S.lead='Bra att du säger till! Då tar vi något svårare.';showItem()}
 function offerNext(isl){
  S.offer=true;
