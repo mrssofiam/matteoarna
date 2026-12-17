@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matteöarna</title>
-<meta name="claude:search" content="Matteöarna är ett övningsspel i matematik för lågstadiet. Barnet seglar mellan öar på ett sjökort, och varje ö tränar ett steg som dubblor, addition över tio, subtraktion över tio och talfamiljer. Appen använder tiorutor, tallinje, uppställning, ett ritfält och uppläsning på svenska.">
+<meta name="claude:search" content="Matteöarna är ett övningsspel i matematik för lågstadiet. Barnet seglar mellan öar på ett sjökort, och varje ö tränar ett steg som dubblor, addition över tio, subtraktion över tio talfamiljer, gånger och rättvis delning. Appen använder tiorutor, tallinje, uppställning, ett ritfält, en teckningsbok och uppläsning på svenska.">
 <meta name="theme-color" content="#0e7480">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
@@ -138,6 +138,7 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
 @media (orientation:landscape) and (min-width:760px){
   .play{grid-template-columns:minmax(0,1.15fr) 350px;align-items:start}
   .play.has-draw{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 340px}
+  .play.has-draw .qnum{font-size:clamp(32px,4vw,56px)}
   .play.has-draw .qcard{order:1}.play.has-draw .drawbox{order:2}.play.has-draw .answer{order:3}
   .cv{min-height:320px}
 }
@@ -167,6 +168,44 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
 .play.pausing{grid-template-columns:minmax(0,1fr)}
 .play.pausing .cv{min-height:50vh}
 
+/* version 3: Min resa, modstjärnor, calm start, Min bok, island 10 */
+.m-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn.main.gold{background:#f5d36a;color:#3b2a05;box-shadow:0 4px 0 #b9923a}
+.btn.main.gold svg{width:30px;height:30px}
+@media (max-width:520px){.m-btns .btn.main{font-size:19px;padding:8px 14px;min-height:56px}}
+.modc{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:20px}
+.modc svg{width:30px;height:30px}
+.modtoast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:30;background:#5b2ea6;color:#fff8e8;border-radius:22px;padding:10px 18px 10px 12px;display:flex;align-items:center;gap:10px;max-width:min(92vw,520px);box-shadow:0 6px 0 rgba(0,0,0,.25);font-weight:700;font-size:clamp(18px,3.4vw,22px);line-height:1.25;animation:modin .6s ease-out both}
+.modtoast svg{width:48px;height:48px;flex:none;animation:pop .8s ease-out both}
+@keyframes modin{from{opacity:0;transform:translate(-50%,-14px) scale(.85)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.tools .btn.easy{background:#f5d36a;box-shadow:0 3px 0 #b9923a}
+.vstack{display:grid;gap:6px}
+.sharew{margin-top:6px}
+.sharew svg{margin-top:0}
+.sharew .it{transition:transform .45s ease-in-out;cursor:pointer}
+.sharew .it.dealt{cursor:default}
+.sharew .pilearea{cursor:pointer}
+.sharew svg.hintpulse .pilearea{stroke:var(--dot);stroke-width:4}
+.sharebtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.sharebtns .btn{background:#d7efe9;box-shadow:0 3px 0 #a9cfc6}
+.sharebtns .btn:disabled{opacity:.5}
+.calm h2{margin-bottom:6px}
+.calm .actions{justify-content:center}
+.candles{max-width:360px;margin:6px auto}
+.candles .sm{display:none}
+.bwrap{display:flex;justify-content:center;align-items:center;min-height:190px}
+.bcirc{width:150px;height:150px;border-radius:50%;border:0;background:#9fe6d8;color:var(--ink);font-weight:700;font-size:24px;display:flex;align-items:center;justify-content:center;transform:scale(.55);transition:transform 4s ease-in-out;box-shadow:0 0 0 6px #5fd0c4}
+.res-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tile{background:#fff;border-radius:20px;padding:10px;text-align:center;box-shadow:0 4px 0 #cdbf9a}
+.tile b{display:flex;align-items:center;justify-content:center;gap:6px;font-size:44px;line-height:1.1}
+.tile b svg{width:44px;height:44px}
+.tile span{font-size:18px}
+.res-list{margin:4px 0;padding-left:22px}
+.res-list li{margin:4px 0}
+.bokgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+.bokcard{background:#fff;border:3px solid #b9d8d1;border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center;color:var(--ink);font-weight:700;font-size:16px}
+.bokcard img{width:100%;height:auto;display:block;border-radius:10px;background:#fffdf5}
+.bigdraw{width:100%;height:auto;display:block;border-radius:16px;border:3px solid #b9d8d1;background:#fffdf5}
 /* ten-frames and number line */
 .vsvg .newdot{animation:pop .6s ease-out both;transform-box:fill-box;transform-origin:center}
 .vsvg .arc{stroke-dasharray:1;animation:draw .9s ease-out both}
@@ -179,7 +218,7 @@ body.no-tts .spk,body.no-tts .autoSw{display:none}
 <script>
 {
 const KEY='matteoarna.v1';
-const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö','Klockans ö'];
+const ISLES=[null,'Dubblornas ö','Dubbelt och hälften','Via tio-ön','Tillbaka via tio','Talfamiljernas ö','Tiotalsbron','Saknade talets ö','Uppställningens ö','Klockans ö','Dela rättvist'];
 const N=ISLES.length-1;
 const COMPS={sjostjarna:'Sjöstjärna',val:'Val',skoldpadda:'Sköldpadda'};
 const TTS=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
@@ -196,7 +235,7 @@ function svgEl(str){const t=document.createElement('template');t.innerHTML=str.t
 const NS='http://www.w3.org/2000/svg';
 function sv(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 const NW=['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv','tretton','fjorton','femton','sexton','sjutton','arton','nitton','tjugo'];
-const say=s=>timeWords(s).replace(/([=+-]) \?/g,'$1 hur mycket').replace(/\d+/g,n=>NW[+n]??n).replace(/ \+ /g,' plus ').replace(/ - /g,' minus ').replace(/ = /g,' är lika med ');
+const say=s=>timeWords(s).replace(/ - (?![\d?])/g,', ').replace(/ · /g,' gånger ').replace(/ ÷ /g,' delat med ').replace(/([=+-]) \?/g,'$1 hur mycket').replace(/\d+/g,n=>NW[+n]??n).replace(/ \+ /g,' plus ').replace(/ - /g,' minus ').replace(/ = /g,' är lika med ');
 function starPts(cx,cy,r){const p=[];for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1))}return p.join(' ')}
 
 /* ---------- logic that works without a screen (tested in Node) ---------- */
@@ -230,6 +269,36 @@ const hourFromDeg=(deg,m)=>(Math.round((((deg-m*.5)%360)+360)%360/30)%12)||12;
 function weights9(n,last){const c=[0,10,20,32,44,68].filter(t=>n>=t).length,l=(last||[]).slice(-10),acc=l.length?l.reduce((a,b)=>a+b,0)/l.length:1,w=[0];
  for(let s=1;s<=6;s++)w.push(s===c?6:s<c?(acc>=.85?1:acc>=.65?2:3):s===c+1?(acc>=.8?2:0):0);return w}
 function wsample(items,wf,k){return items.map(it=>{const w=wf(it);return{it,k:w>0?Math.pow(Math.random(),1/w):-1}}).filter(x=>x.k>=0).sort((a,b)=>b.k-a.k).slice(0,k).map(x=>x.it)}
+/* ---- version 3: pure logic ---- */
+/* response time: median of a list of milliseconds */
+const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const MOD_CAP=3;
+const MOD_LINES={idk:'Det är modigt att fråga.',igen:'Det är modigt att försöka igen.',paus:'Det är modigt att komma tillbaka.',lat:'Det är modigt att säga till.'};
+const TH9=[0,10,20,32,44,68],TH10=[0,6,12,20,32,46];
+const lvlOf=(n,th)=>th.filter(t=>n>=t).length;
+/* which stage she is on, and how much each stage is drawn (islands 9 and 10) */
+function weightsT(n,last,th){const c=lvlOf(n,th),l=(last||[]).slice(-10),acc=l.length?l.reduce((a,b)=>a+b,0)/l.length:1,w=[0];
+ for(let s=1;s<=th.length;s++)w.push(s===c?6:s<c?(acc>=.85?1:acc>=.65?2:3):s===c+1?(acc>=.8?2:0):0);return w}
+const weights10=(n,last)=>weightsT(n,last,TH10);
+/* "Det här går fortare nu": the newer half of the stored times clearly below the older half */
+function fasterList(times,max){const out=[];for(const k in (times||{})){const m=times[k];if(!m||!Array.isArray(m.ms)||m.ms.length<4)continue;
+ const h2=m.ms.length>>1,old=median(m.ms.slice(0,h2)),nw=median(m.ms.slice(-h2));
+ if(nw<=old*.75&&old-nw>=1500)out.push({t:m.t,old,nw,d:old-nw})}
+ return out.sort((a,b)=>b.d-a.d).slice(0,max||5)}
+/* "För lätt!" twice on one island and the harder items mostly right: she is fast-tracked there */
+const isMastered=by=>!!by&&by.n>=2&&by.t>=3&&by.r/by.t>=.7;
+const LEARN=[null,'Du kan dubblor!','Du förstår dubbelt och hälften!','Du kan räkna över tio!','Du kan räkna tillbaka via tio!','Du kan talfamiljer!','Du kan räkna med stora tal upp till 100!','Du kan hitta det saknade talet!','Du kan ställa upp och räkna!','Du kan läsa klockan!','Du kan dela rättvist och gånger!'];
+/* "Min bok": drawings in their own storage key, so they never touch the progress */
+const BOOK_KEY='matteoarna.bok',BOOK_MAX=24,THUMB_W=400;
+function loadBook(){try{const r=localStorage.getItem(BOOK_KEY),a=r?JSON.parse(r):[];
+ return Array.isArray(a)?a.filter(x=>x&&typeof x.id==='string'&&typeof x.d==='string'&&typeof x.img==='string'&&x.img.startsWith('data:image/png;base64,')).slice(-BOOK_MAX):[]}catch(e){return[]}}
+function storeBook(a){try{localStorage.setItem(BOOK_KEY,JSON.stringify(a));return true}catch(e){return false}}
+/* 'ok' saved, 'dropped' saved after the oldest one made room, 'full' not saved */
+function bookAdd(img){let a=loadBook();a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:today(),img});a=a.slice(-BOOK_MAX);
+ if(storeBook(a))return 'ok';
+ if(a.length>1){a.shift();if(storeBook(a))return 'dropped'}
+ return 'full'}
+function bookDel(id){return storeBook(loadBook().filter(x=>x.id!==id))}
 //#LOGIC-END
 
 /* ---------- icons and companions ---------- */
@@ -238,6 +307,7 @@ const ICON={
  pencil:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27l2-8L21 5l6 6L13 25z" fill="currentColor"/><path d="M19 7l6 6" stroke="#fff8e8" stroke-width="2"/></svg>',
  eye:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 16q14-16 28 0q-14 16-28 0z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="16" cy="16" r="5" fill="currentColor"/></svg>',
  home:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16L16 5l12 11M8 14v13h16V14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>'};
+ICON.mod='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 36C6 26 2 16 7.5 10 12.5 5 18.5 7.5 20 12 21.5 7.5 27.5 5 32.5 10 38 16 34 26 20 36z" fill="#8f5bd8" stroke="#5b2ea6" stroke-width="2.5" stroke-linejoin="round"/><polygon points="'+starPts(20,19,8)+'" fill="#fff8e8"/></svg>';
 const icon=n=>svgEl(ICON[n]);
 const COMP_INNER={
  sjostjarna:'<polygon points="50,8 61.8,35.8 91.8,38.4 69,58.2 75.9,87.6 50,72 24.1,87.6 31,58.2 8.2,38.4 38.2,35.8" fill="#ff8a5c" stroke="#d9553a" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="20" r="3" fill="#ffc7a8"/><circle cx="80" cy="42" r="3" fill="#ffc7a8"/><circle cx="20" cy="42" r="3" fill="#ffc7a8"/><circle cx="42" cy="50" r="4.5" fill="#1b3a40"/><circle cx="58" cy="50" r="4.5" fill="#1b3a40"/><path d="M42 60q8 8 16 0" fill="none" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/>',
@@ -246,12 +316,12 @@ const COMP_INNER={
 const compNode=(t,cls)=>svgEl(`<svg viewBox="0 0 100 100" class="${cls||'comp'}" aria-hidden="true">${COMP_INNER[t]||COMP_INNER.sjostjarna}</svg>`);
 
 /* ---------- state and storage ---------- */
-const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:true,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{},moods:[],slog:[],locks:[],help:{ev:[]}}};
+const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:true,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{},moods:[],slog:[],locks:[],help:{ev:[]},mod:0,open:{},fl:{ev:[],by:{}},calm:{o:0,l:0,r:0,d:0}}};
 function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
  if(COMPS[d.companion])b.companion=d.companion;
  if(typeof d.auto==='boolean')b.auto=d.auto;
  if(typeof d.allOpen==='boolean')b.allOpen=d.allOpen;
- if(d.times&&typeof d.times==='object')for(const k in d.times){const m=d.times[k];if(m&&typeof m.t==='string'&&Array.isArray(m.ms))b.times[k]={t:m.t,ms:m.ms.filter(x=>typeof x==='number'&&x>0).slice(-5)}}
+ if(d.times&&typeof d.times==='object')for(const k in d.times){const m=d.times[k];if(m&&typeof m.t==='string'&&Array.isArray(m.ms))b.times[k]={t:m.t,ms:m.ms.filter(x=>typeof x==='number'&&x>0).slice(-8)}}
  if(d.fast&&typeof d.fast==='object')for(let i=1;i<=N;i++)if(d.fast[i]===true)b.fast[i]=true;
  for(let i=1;i<=N;i++){const s=d.stats&&d.stats[i];if(s&&typeof s==='object'){b.stats[i].n=+s.n||0;b.stats[i].last=Array.isArray(s.last)?s.last.slice(-20).map(x=>x?1:0):[]}}
  if(Array.isArray(d.sessions))b.sessions=d.sessions.filter(x=>typeof x==='string').slice(-200);
@@ -259,12 +329,17 @@ function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
  const num=(x,lo,hi)=>Number.isFinite(+x)?Math.min(hi,Math.max(lo,Math.round(+x))):lo;
  const dt=x=>typeof x==='string'?x.slice(0,10):'';
  if(Array.isArray(d.moods))b.moods=d.moods.filter(x=>x&&MOODS.includes(x.m)&&(x.w==='f'||x.w==='e')).map(x=>({d:dt(x.d),h:num(x.h,0,23),w:x.w,m:x.m})).slice(-120);
- if(Array.isArray(d.slog))b.slog=d.slog.filter(x=>x&&typeof x==='object'&&typeof x.d==='string').map(x=>({d:dt(x.d),h:num(x.h,0,23),isl:num(x.isl,1,N),mb:MOODS.includes(x.mb)?x.mb:'',ma:MOODS.includes(x.ma)?x.ma:'',ok:num(x.ok,0,999),n:num(x.n,0,999),ik:num(x.ik,0,999),lk:num(x.lk,0,99),pa:num(x.pa,0,99),pc:typeof x.pc==='string'?x.pc.slice(0,30):''})).slice(-60);
+ if(Array.isArray(d.slog))b.slog=d.slog.filter(x=>x&&typeof x==='object'&&typeof x.d==='string').map(x=>({d:dt(x.d),h:num(x.h,0,23),isl:num(x.isl,1,N),mb:MOODS.includes(x.mb)?x.mb:'',ma:MOODS.includes(x.ma)?x.ma:'',ok:num(x.ok,0,999),n:num(x.n,0,999),ik:num(x.ik,0,999),lk:num(x.lk,0,99),pa:num(x.pa,0,99),pc:typeof x.pc==='string'?x.pc.slice(0,30):'',ms:num(x.ms,0,MOD_CAP),cs:['ljus','rita','direkt'].includes(x.cs)?x.cs:''})).slice(-60);
  if(Array.isArray(d.locks))b.locks=d.locks.filter(x=>x&&typeof x==='object').map(x=>({d:dt(x.d),h:num(x.h,0,23),isl:num(x.isl,1,N),c:['rita','latt','fort'].includes(x.c)?x.c:''})).slice(-60);
  if(d.help&&Array.isArray(d.help.ev))b.help.ev=d.help.ev.filter(x=>x&&HELPS.includes(x.k)).map(x=>({k:x.k,ok:x.ok===1?1:x.ok===0?0:null})).slice(-300);
+ const cnt=(x,hi)=>Math.min(hi,Math.max(0,Math.round(+x||0)));
+ b.mod=cnt(d.mod,9999);
+ if(d.open&&typeof d.open==='object')for(let i=2;i<=N;i++)if(d.open[i]===true)b.open[i]=true;
+ if(d.fl&&typeof d.fl==='object'){
+  if(Array.isArray(d.fl.ev))b.fl.ev=d.fl.ev.filter(x=>x&&typeof x==='object'&&typeof x.d==='string').map(x=>({d:dt(x.d),isl:num(x.isl,1,N),it:typeof x.it==='string'?x.it.slice(0,60):''})).slice(-60);
+  if(d.fl.by&&typeof d.fl.by==='object')for(let i=1;i<=N;i++){const y=d.fl.by[i];if(y&&typeof y==='object')b.fl.by[i]={n:cnt(y.n,999),r:cnt(y.r,999),t:cnt(y.t,999)}}}
+ if(d.calm&&typeof d.calm==='object')for(const k of ['o','l','r','d'])b.calm[k]=cnt(d.calm[k],999);
  return b}
-/* response time: median of a list of milliseconds */
-const median=a=>{if(!a.length)return 0;const b=a.slice().sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 const secs=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
 const FAST_MS=6000;
 const total=s=>{let t=0;for(let i=1;i<=N;i++)t+=s.stats[i].n;return t};
@@ -275,7 +350,7 @@ function calcStars(i){const l=state.stats[i].last,n=l.length;if(n<10)return 0;co
 /* fast track: an island cleared with everything right first try counts as at least 2 stars */
 function starsFor(i){const c=calcStars(i);return state.fast&&state.fast[i]?Math.max(c,2):c}
 const earned=i=>i===1||starsFor(i-1)>=2;
-const unlocked=i=>state.allOpen||earned(i);
+const unlocked=i=>state.allOpen||earned(i)||!!(state.open&&state.open[i]);
 function dayIsland(){let best=0;for(let i=1;i<=N;i++)if(earned(i)&&starsFor(i)<3)best=i;if(best)return best;for(let i=1;i<=N;i++)if(starsFor(i)<3)return i;return rnd(1,N)}
 
 /* ---------- speech ---------- */
@@ -330,6 +405,7 @@ function nlSvg(v,stage){
  labels.forEach((st,n)=>{if(!st&&[...strongSet].some(m=>Math.abs(m-n)*U<26))labels.delete(n)});
  /* the end of the last arc is the answer: its place on the line stays unlabelled */
  if(v&&!strongSet.has(v.ans)&&(v.arcs||[]).some(a=>a.t===v.ans))labels.delete(v.ans);
+ if(v&&v.nolab)v.nolab.forEach(n=>labels.delete(n));
  for(let n=lo;n<=hi;n+=ts){const big=n%bs===0;sv('line',{x1:X(n),y1:Y-(big?13:8),x2:X(n),y2:Y+(big?13:8),stroke:'#1b3a40','stroke-width':big?4:2.5},svg)}
  /* nudge two strong labels apart if they would touch */
  const ls=[...labels.keys()].sort((a,b)=>a-b),off={};
@@ -444,8 +520,93 @@ function nineSvg(v,stage){
  else m=wordStr(v,stage);
  return svgEl(m)}
 const picNode=p=>svgEl(p.k==='act'?actSvg(p.id):clockSvgStr({h:p.h,m:p.m,aria:'Klocka'}));
-const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):v.t==='nl'?nlSvg(v,stage):nineSvg(v,stage);
+const buildVisual=(v,stage)=>!v?null:v.t==='tf'?tfSvg(v,stage):v.t==='nl'?nlSvg(v,stage):v.t==='g10'?tenSvg(v,stage):nineSvg(v,stage);
 
+/* ---------- visuals for island 10: groups, rows and columns, bowls for fair sharing ---------- */
+function objStr(k,x,y,r,c){
+ x=+x;y=+y;r=+r;const f=n=>(+n).toFixed(1);
+ switch(k){
+  case 'candy':return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#ff7a5f" stroke="#c9553c" stroke-width="2"/><path d="M${f(x-r*.6)} ${f(y)}q${f(r*.6)} ${f(-r*.8)} ${f(r*1.2)} 0" fill="none" stroke="#fff8e8" stroke-width="2"/>`;
+  case 'apple':return `<circle cx="${f(x)}" cy="${f(y+1)}" r="${f(r)}" fill="#e8533a" stroke="#a8321f" stroke-width="2"/><path d="M${f(x)} ${f(y-r+1)}q2 ${f(-r*.6)} ${f(r*.5)} ${f(-r*.7)}" fill="none" stroke="#3f9b52" stroke-width="3" stroke-linecap="round"/>`;
+  case 'ball':return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#ff9a3c" stroke="#9a4a10" stroke-width="2"/><path d="M${f(x-r)} ${f(y)}h${f(2*r)}M${f(x)} ${f(y-r)}v${f(2*r)}" stroke="#9a4a10" stroke-width="1.6"/>`;
+  case 'card':return `<rect x="${f(x-r*.75)}" y="${f(y-r)}" width="${f(r*1.5)}" height="${f(r*2)}" rx="3" fill="#fff" stroke="#1b3a40" stroke-width="2"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r*.35)}" fill="#1c4aa5"/>`;
+  case 'cookie':return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#e0b070" stroke="#a8742e" stroke-width="2"/><circle cx="${f(x-r*.3)}" cy="${f(y-r*.25)}" r="${f(r*.17)}" fill="#6b4220"/><circle cx="${f(x+r*.35)}" cy="${f(y+r*.05)}" r="${f(r*.17)}" fill="#6b4220"/><circle cx="${f(x-r*.1)}" cy="${f(y+r*.45)}" r="${f(r*.17)}" fill="#6b4220"/>`;
+  case 'sticker':return `<polygon points="${starPts(x,y+1,r)}" fill="#f5b82e" stroke="#b9830a" stroke-width="2" stroke-linejoin="round"/>`;
+  case 'chair':return `<rect x="${f(x-r*.7)}" y="${f(y-r)}" width="${f(r*.4)}" height="${f(r*2)}" rx="2" fill="#8a5a2b"/><rect x="${f(x-r*.7)}" y="${f(y)}" width="${f(r*1.5)}" height="${f(r*.55)}" rx="2" fill="#b07a3c"/>`;
+  default:return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c||'#e8533a'}"/>`}}
+/* a container drawn in the box x,y,w,h; cy is the middle of the area where the objects go */
+function boxStr(k,x,y,w,hh){
+ const f=n=>(+n).toFixed(1);let s,cy;
+ if(k==='bag'){s=`<path d="M${f(x+w*.2)} ${f(y+hh*.22)}L${f(x+w*.8)} ${f(y+hh*.22)}L${f(x+w*.92)} ${f(y+hh)}L${f(x+w*.08)} ${f(y+hh)}Z" fill="#e8c98a" stroke="#8a6a2b" stroke-width="3" stroke-linejoin="round"/><path d="M${f(x+w*.2)} ${f(y+hh*.22)}q${f(w*.3)} ${f(-hh*.2)} ${f(w*.6)} 0" fill="none" stroke="#8a6a2b" stroke-width="3"/>`;cy=y+hh*.62}
+ else if(k==='basket'){s=`<path d="M${f(x+w*.2)} ${f(y+hh*.4)}Q${f(x+w*.5)} ${f(y-hh*.1)} ${f(x+w*.8)} ${f(y+hh*.4)}" fill="none" stroke="#8a5a2b" stroke-width="4"/><path d="M${f(x+w*.06)} ${f(y+hh*.4)}Q${f(x+w*.5)} ${f(y+hh*1.2)} ${f(x+w*.94)} ${f(y+hh*.4)}Z" fill="#c58a4a" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/>`;cy=y+hh*.52}
+ else if(k==='plate'){s=`<ellipse cx="${f(x+w/2)}" cy="${f(y+hh*.58)}" rx="${f(w*.47)}" ry="${f(hh*.36)}" fill="#fff" stroke="#8aa3a8" stroke-width="3"/><ellipse cx="${f(x+w/2)}" cy="${f(y+hh*.58)}" rx="${f(w*.34)}" ry="${f(hh*.25)}" fill="none" stroke="#cfdcdc" stroke-width="2"/>`;cy=y+hh*.58}
+ else if(k==='box'){s=`<rect x="${f(x+w*.06)}" y="${f(y+hh*.3)}" width="${f(w*.88)}" height="${f(hh*.7)}" rx="6" fill="#d9b27a" stroke="#8a5a2b" stroke-width="3"/><rect x="${f(x+w*.02)}" y="${f(y+hh*.22)}" width="${f(w*.96)}" height="${f(hh*.14)}" rx="4" fill="#c58a4a" stroke="#8a5a2b" stroke-width="3"/>`;cy=y+hh*.66}
+ else if(k==='jar'){s=`<rect x="${f(x+w*.14)}" y="${f(y+hh*.18)}" width="${f(w*.72)}" height="${f(hh*.82)}" rx="12" fill="#d7efe9" stroke="#5a9a96" stroke-width="3"/><rect x="${f(x+w*.2)}" y="${f(y+hh*.08)}" width="${f(w*.6)}" height="${f(hh*.12)}" rx="4" fill="#5a9a96"/>`;cy=y+hh*.6}
+ else{s=`<rect x="${f(x+w*.15)}" y="${f(y+2)}" width="${f(w*.7)}" height="${f(hh*.36)}" rx="4" fill="#fff" stroke="#1b3a40" stroke-width="3"/><rect x="${f(x+w*.38)}" y="${f(y+hh*.12)}" width="${f(w*.24)}" height="${f(hh*.15)}" fill="none" stroke="#ff7a5f" stroke-width="3"/><ellipse cx="${f(x+w/2)}" cy="${f(y+hh*.44)}" rx="${f(w*.2)}" ry="5" fill="none" stroke="#ff7a5f" stroke-width="4"/><path d="M${f(x+w*.3)} ${f(y+hh*.44)}l${f(w*.05)} ${f(hh*.2)}h${f(w*.3)}l${f(w*.05)} ${f(-hh*.2)}M${f(x+w*.42)} ${f(y+hh*.44)}l${f(w*.02)} ${f(hh*.2)}M${f(x+w*.58)} ${f(y+hh*.44)}l${f(-w*.02)} ${f(hh*.2)}" fill="none" stroke="#1b3a40" stroke-width="2"/>`;cy=y+hh*.82}
+ return{s,cy}}
+function groupsStr(v,stage){
+ const gs=v.gs,len=gs.length,cols=len<=5?len:Math.ceil(len/2),rows=Math.ceil(len/cols),cw=124,W=Math.max(cols*cw,440),H=rows*cw+(stage>=1?40:6),ox=(W-cols*cw)/2;
+ let s=`<svg viewBox="0 0 ${W} ${H}" class="vsvg" role="img" aria-label="${v.alt||'Grupper'}">`;
+ gs.forEach((n,i)=>{const x=ox+(i%cols)*cw+6,y=Math.floor(i/cols)*cw+4,b=boxStr(v.box,x,y,112,106);s+=b.s;
+  const per=n<=3?n:n<=6?3:4,r=n>6?8:10,sp=2*r+5,nr=Math.ceil(n/per);
+  for(let k=0;k<n;k++){const inRow=Math.min(per,n-Math.floor(k/per)*per);s+=objStr(v.obj,x+56+((k%per)-(inRow-1)/2)*sp,b.cy+(Math.floor(k/per)-(nr-1)/2)*sp,r)}});
+ if(stage>=1){const eq=len>1&&gs.every(g=>g===gs[0]);s+=`<text x="${W/2}" y="${H-12}" text-anchor="middle" font-size="24" font-weight="700" fill="#1c4aa5" ${FT}>${gs.join(' + ')}${eq?` = ${len} · ${gs[0]}`:''}</text>`}
+ return s+'</svg>'}
+function arrayStr(v,stage){
+ const r=v.r||v.k,c=v.c||v.q,cs=Math.min(48,Math.floor(500/(c+(c>5?.3:0)))),gx=c>5?12:0,gy=r>5?12:0,W=Math.max(300,40+c*cs+gx),H=22+r*cs+gy+(stage>=1&&v.lab?34:6),ox=(W-c*cs-gx)/2;
+ let s=`<svg viewBox="0 0 ${W} ${H}" class="vsvg" role="img" aria-label="${v.alt||'Rader'}">`;
+ for(let i=0;i<r;i++){const y=10+i*cs+(i>=5?gy:0);s+=`<rect x="${(ox-4).toFixed(1)}" y="${y}" width="${c*cs+gx+8}" height="${cs}" rx="8" fill="${i%2?'#e6f4ef':'#fff3d0'}"/>`;
+  for(let j=0;j<c;j++)s+=objStr(v.obj,ox+j*cs+(j>=5?gx:0)+cs/2,y+cs/2,cs*.36,i%2?'#1c4aa5':'#e8533a')}
+ if(stage>=1&&v.lab)s+=`<text x="${W/2}" y="${H-10}" text-anchor="middle" font-size="22" font-weight="700" fill="#1c4aa5" ${FT}>${r} rader, ${c} i varje rad</text>`;
+ return s+'</svg>'}
+const bowlStr=(cx,y0,bw,hh)=>`<path d="M${(cx-bw/2).toFixed(1)} ${y0}Q${(cx-bw/2).toFixed(1)} ${y0+hh} ${cx.toFixed(1)} ${y0+hh}Q${(cx+bw/2).toFixed(1)} ${y0+hh} ${(cx+bw/2).toFixed(1)} ${y0}Z" fill="#e8d6a8" stroke="#8a6a2b" stroke-width="3" stroke-linejoin="round"/>`;
+function fairStr(v,stage){
+ const cs=v.cs,k=cs.length,W=560,bw=Math.min(150,Math.floor(W/k)-14),hh=84,y0=40,H=y0+hh+(stage>=1?44:24);
+ let s=`<svg viewBox="0 0 ${W} ${H}" class="vsvg" role="img" aria-label="${v.alt||'Skålar'}">`;
+ cs.forEach((n,i)=>{const cx=(i+.5)*W/k;s+=bowlStr(cx,y0,bw,hh);
+  const per=Math.max(2,Math.min(5,Math.ceil(Math.sqrt(n)))),sp=Math.min(30,(bw-18)/per),r=Math.min(11,sp*.42);
+  for(let j=0;j<n;j++){const inRow=Math.min(per,n-Math.floor(j/per)*per);s+=objStr(v.obj,cx+((j%per)-(inRow-1)/2)*sp,y0+hh-20-Math.floor(j/per)*sp*.85,r)}
+  if(stage>=1)s+=`<text x="${cx.toFixed(1)}" y="${y0+hh+32}" text-anchor="middle" font-size="26" font-weight="700" fill="#1c4aa5" ${FT}>${n}</text>`});
+ return s+'</svg>'}
+/* the tallinje help: equal jumps. For division the size of the jump is hidden */
+function jumpLine(j){
+ const arcs=[];for(let i=0;i<j.n;i++)arcs.push({f:i*j.s,t:(i+1)*j.s,l:'+'+j.s,st:1,rv:j.div?2:0});
+ const T=j.n*j.s;
+ return nlSvg({start:0,arcs,ans:j.div?-1:T,nolab:j.div?arcs.slice(0,-1).map(a=>a.t):[]},1)}
+function tenSvg(v,stage){
+ const wrap=h('div',{class:'vstack'});
+ wrap.append(svgEl(v.kind==='groups'?groupsStr(v,stage):v.kind==='fair'?fairStr(v,stage):arrayStr(v,stage)));
+ if(stage>=1&&v.jump)wrap.append(jumpLine(v.jump));
+ return wrap}
+/* fair sharing you do yourself: tap the pile and one item goes to the next bowl, round and round */
+let shareW=null;
+function makeShare(it,v){
+ const T=v.T,k=v.k,q=T/k,W=560,cols=Math.min(10,T),prow=Math.ceil(T/cols),cell=Math.min(46,Math.floor(500/cols)),r=cell*.36,px0=(W-cols*cell)/2+cell/2,pileH=prow*cell+14;
+ const bw=Math.min(150,Math.floor(W/k)-14),hh=84,y0=pileH+36,H=y0+hh+34,bx=i=>(i+.5)*W/k;
+ const ncols=Math.max(2,Math.min(5,Math.ceil(Math.sqrt(q)))),sp=Math.min(30,(bw-18)/ncols),sc=Math.min(1,sp*.42/r);
+ const pile=i=>[px0+(i%cols)*cell,12+cell/2+Math.floor(i/cols)*cell],slot=i=>{const b=i%k,j=Math.floor(i/k);return[bx(b)+((j%ncols)-(ncols-1)/2)*sp,y0+hh-20-Math.floor(j/ncols)*sp*.85]};
+ let st=`<svg viewBox="0 0 ${W} ${H}" class="vsvg share" role="group" aria-label="${v.alt}">`;
+ st+=`<rect class="pilearea" x="${px0-cell/2-6}" y="4" width="${cols*cell+12}" height="${prow*cell+12}" rx="14" fill="#fff3d0" stroke="#dcbf80" stroke-width="2" stroke-dasharray="6 6"/>`;
+ for(let i=0;i<k;i++)st+=bowlStr(bx(i),y0,bw,hh)+`<text x="${bx(i).toFixed(1)}" y="${y0+hh+26}" text-anchor="middle" font-size="22" font-weight="700" fill="#1b3a40" ${FT}>${i+1}</text>`;
+ for(let i=0;i<T;i++){const [x,y]=pile(i);st+=`<g class="it" data-i="${i}" style="transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)">${objStr(v.obj,0,0,r)}</g>`}
+ st+='</svg>';
+ const svg=svgEl(st),items=[...svg.querySelectorAll('.it')];
+ let dealt=0,timer=0;
+ const msg=h('p',{class:'note',role:'status','aria-live':'polite',style:'margin:6px 0 0;text-align:center'},'Tryck på högen. Då delas ett ut i taget.');
+ const bDeal=h('button',{class:'btn small',type:'button',onclick:()=>deal()},'Dela ut ett');
+ const bAll=h('button',{class:'btn small',type:'button',hidden:true,onclick:()=>dealAll()},'Dela ut alla');
+ const bRe=h('button',{class:'btn small',type:'button',hidden:true,onclick:()=>reset()},'Börja om');
+ let stage=0;
+ const upd=()=>{bRe.hidden=false;bRe.style.visibility=dealt===0?'hidden':'visible';bDeal.disabled=dealt>=T;bAll.hidden=stage<1;bAll.style.visibility=dealt>=T?'hidden':'visible';svg.classList.toggle('hintpulse',stage>=1&&dealt<T);
+  msg.textContent=dealt>=T?'Alla är utdelade. Hur många fick varje skål?':dealt?'Fortsätt, ett i taget.':'Tryck på högen. Då delas ett ut i taget.'};
+ const deal=()=>{if(dealt>=T)return;const i=dealt++,[x,y]=slot(i);items[i].style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${sc.toFixed(2)})`;items[i].classList.add('dealt');upd()};
+ const stop=()=>{clearTimeout(timer);timer=0};
+ const dealAll=()=>{stop();const step=()=>{if(dealt>=T){timer=0;return}deal();timer=setTimeout(step,260)};step()};
+ const reset=()=>{stop();dealt=0;items.forEach((g,i)=>{const [x,y]=pile(i);g.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;g.classList.remove('dealt')});upd()};
+ svg.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.it,.pilearea');if(!t||t.classList.contains('dealt'))return;deal()});
+ const el=h('div',{class:'sharew'},svg,h('div',{class:'sharebtns'},bDeal,bAll,bRe),msg);
+ return{el,key:it.key,stop,setStage:s=>{stage=s;upd()},dealtN:()=>dealt,items}}
+function hoopDeco(x,y){return `<path d="M${x-34} ${y+14}V${y-62}" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><rect x="${x-40}" y="${y-84}" width="10" height="44" rx="3" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-30} ${y-48}h14" stroke="#1b3a40" stroke-width="4"/><ellipse cx="${x-4}" cy="${y-46}" rx="20" ry="6" fill="none" stroke="#ff7a5f" stroke-width="4"/><path d="M${x-22} ${y-44}l6 22h32l6-22M${x-10} ${y-42}l3 22M${x+6} ${y-42}l-3 22" fill="none" stroke="#fff8e8" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x+40}" cy="${y+8}" r="11" fill="#ff9a3c" stroke="#9a4a10" stroke-width="2.5"/><path d="M${x+29} ${y+8}h22M${x+40} ${y-3}v22" stroke="#9a4a10" stroke-width="2"/>`+rock(x-46,y+14,.8)}
 /* ---------- item pools ---------- */
 //#POOLS-START
 const A=(t,st)=>({t,st});
@@ -646,6 +807,75 @@ const pmClk=hr=>{const a=hr-12,ds=uniq([hr-10,12-a,hr-14,hr-11,hr-13].filter(x=>
   steps:[A('Titta på dygnsbilden. Rad ett är natten och förmiddagen. Rad två är eftermiddagen och kvällen.',0),A(`Efter 12 räknar man vidare: ${exTxt(hr)}. Titta på siffrorna under rutorna.`,1),A(`${hr} minus 12 är ${a}. Då pekar den korta visaren på ${a} och den långa visaren rakt upp.`,1)],
   hint:`Efter 12 räknar man vidare: ${exTxt(hr)}. Hitta rätt siffra och titta på klockorna.`,
   praise:['Du hittade rätt klocka!',`Klockan ${dig(hr,0)} är ${a} på en vanlig klocka. Rätt!`,'Du räknade vidare efter 12. Bra!']})};
+/* island 10: Dela rättvist. Stages: 1 equal groups, 2 rows and columns, 3 fair sharing, 4-6 the tables (2 5 10, then 3 4, then 6 7 8 9). Pictures first. Products stay at 100 or less, division has whole answers */
+const NAMES10=['Liv','Sam','Noor','Ella','Leo','Maja','Omar'];
+const mk10=(o,label)=>{const it=mk(Object.assign({isl:10,vis0:true},o));if(label)it.label=label;return it};
+const rep10=(n,k)=>Array(k).fill(n).join(' + ');
+const GCTX=[{box:'bag',many:'påsar',things:'godisar',obj:'candy',alt:'påsar med godis'},{box:'basket',many:'korgar',things:'äpplen',obj:'apple',alt:'korgar med äpplen'},{box:'plate',many:'tallrikar',things:'kakor',obj:'cookie',alt:'tallrikar med kakor'},{box:'box',many:'lådor',things:'bollar',obj:'ball',alt:'lådor med bollar'},{box:'jar',many:'burkar',things:'klistermärken',obj:'sticker',alt:'burkar med klistermärken'}];
+const RCTX=[{def:'Äpplena',verb:'ligger',things:'äpplen',obj:'apple'},{def:'Stolarna',verb:'står',things:'stolar',obj:'chair'},{def:'Bollarna',verb:'ligger',things:'bollar',obj:'ball'},{def:'Klistermärkena',verb:'sitter',things:'klistermärken',obj:'sticker'}];
+const SCTX=[{t:'kort',obj:'card'},{t:'kakor',obj:'cookie'},{t:'klistermärken',obj:'sticker'},{t:'äpplen',obj:'apple'},{t:'bollar',obj:'ball',team:true}];
+const grpItem=(c,g,n)=>{const ans=g*n,rep=rep10(n,g);
+ return mk10({stg:1,kind:'grp',key:`10:g${g}x${n}:${c.obj}`,story:`${g} ${c.many} med ${n} ${c.things} i varje. Hur många ${c.things} är det?`,qtext:'',ans,
+  vis:{t:'g10',kind:'groups',gs:Array(g).fill(n),box:c.box,obj:c.obj,alt:`${g} ${c.alt}`},
+  steps:[A(`Titta på bilden. Det är ${g} ${c.many}.`,0),A(`Det är ${n} ${c.things} i varje. Lägg ihop: ${rep}.`,1),A(`${rep} = ${ans}. Det är ${g} gånger ${n}, och det skrivs ${g} · ${n} = ${ans}.`,1)],
+  hint:`Nästan! Titta på bilden. Hur många ${c.things} är det i varje? Lägg ihop alla grupper.`,
+  praise:[`${g} gånger ${n} är ${ans}. Rätt!`,'Du lade ihop lika grupper!',`${rep} är samma sak som ${g} · ${n}. Bra tänkt!`]},`${g} gånger ${n}`)};
+const bbPts=(who,g,p)=>{const ans=g*p,rep=rep10(p,g),w=p===2?'tvåpoängare':'trepoängare';
+ return mk10({stg:1,kind:'bb',key:`10:bb${p}x${g}`,story:`${who} sätter ${g} ${w}. Hur många poäng blir det?`,qtext:'',ans,
+  vis:{t:'g10',kind:'groups',gs:Array(g).fill(p),box:'hoop',obj:'ball',alt:`${g} korgar som ger ${p} poäng var`},
+  steps:[A(`Titta på bilden. Varje korg ger ${p} poäng.`,0),A(`Lägg ihop poängen från alla korgar: ${rep}.`,1),A(`${rep} = ${ans}. Det är ${g} · ${p} = ${ans}.`,1)],
+  hint:'Nästan! Titta på bilden. Varje korg ger lika många poäng. Lägg ihop dem.',
+  praise:[`${g} korgar med ${p} poäng blir ${ans} poäng. Rätt!`,'Du lade ihop poängen!','Bra räknat! Det blir många poäng.']},`${g} ${w}`)};
+const bbMix=(who,a,b)=>{const gs=Array(a).fill(2).concat(Array(b).fill(3)),ans=2*a+3*b,rep=gs.join(' + ');
+ return mk10({stg:1,kind:'bb',key:`10:bbm${a}x${b}`,story:`${who} gör ${a} tvåpoängare och ${b} trepoängare. Hur många poäng blir det?`,qtext:'',ans,
+  vis:{t:'g10',kind:'groups',gs,box:'hoop',obj:'ball',alt:`${a} korgar med 2 poäng och ${b} korgar med 3 poäng`},
+  steps:[A('Titta på bilden. En tvåpoängare ger 2 poäng och en trepoängare ger 3 poäng.',0),A(`Lägg ihop poängen från alla korgar: ${rep}.`,1),A(`${rep} = ${ans}.`,1)],
+  hint:'Nästan! Titta på bilden. Hur många poäng ger varje korg? Lägg ihop alla.',
+  praise:[`Det blir ${ans} poäng. Rätt!`,'Du lade ihop både två och tre poäng!','Bra räknat, hela laget hade jublat!']},`${a} tvåpoängare, ${b} trepoängare`)};
+const arrItem=(c,r,cc)=>{const ans=r*cc,rep=rep10(cc,r);
+ return mk10({stg:2,kind:'arr',key:`10:a${r}x${cc}:${c.obj}`,story:`${c.def} ${c.verb} i ${r} rader. Det är ${cc} ${c.things} i varje rad. Hur många ${c.things} är det?`,qtext:'',ans,
+  vis:{t:'g10',kind:'array',r,c:cc,obj:c.obj,lab:true,alt:`${r} rader med ${cc} ${c.things}`},
+  steps:[A(`Titta på bilden. Det är ${r} rader.`,0),A(`Det är ${cc} i varje rad. Räkna rad för rad: ${rep}.`,1),A(`${rep} = ${ans}. ${r} rader med ${cc} i varje rad är ${r} · ${cc} = ${ans}.`,1)],
+  hint:'Nästan! Titta på bilden. Hur många rader är det, och hur många är det i varje rad?',
+  praise:[`${r} rader med ${cc} i varje rad är ${ans}. Rätt!`,'Du räknade rad för rad!',`${rep} är samma sak som ${r} · ${cc}. Bra tänkt!`]},`${r} rader med ${cc}`)};
+const shareItem=(c,k,q)=>{const T=k*q,story=c.team?`Tränaren delar ${T} bollar rättvist mellan ${k} lag. Hur många bollar får varje lag?`:`${T} ${c.t} ska delas rättvist mellan ${k} kompisar. Hur många ${c.t} får var och en?`;
+ return mk10({stg:3,kind:'share',key:`10:s${T}/${k}:${c.obj}`,story,qtext:'',ans:q,
+  vis:{t:'g10',kind:'share',T,k,obj:c.obj,alt:`${T} ${c.t} som ska delas i ${k} skålar`},
+  steps:[A(`Rättvist betyder att alla får lika många. Det är ${T} ${c.t} och ${k} skålar.`,0),A('Dela ut en i taget till varje skål, runt och runt, tills allt är slut.',1),A(`Varje skål fick ${q}. ${k} · ${q} = ${T}, så ${T} ÷ ${k} = ${q}.`,1)],
+  hint:'Nästan! Titta på bilden. Dela ut en i taget till varje skål. Hur många hamnar i en skål?',
+  praise:[`${T} ÷ ${k} = ${q}. Rätt!`,'Du delade rättvist!',`Alla fick ${q}, och det blev rättvist.`]},`${T} delat på ${k}`)};
+const fairItem=(c,cs)=>{const k=cs.length,fair=cs.every(x=>x===cs[0]),story=`${cap10(NW[k])} kompisar delade ${c.t}. Är det rättvist?`;
+ return mk10({stg:3,kind:'fair',key:`10:f${cs.join('-')}:${c.obj}`,story,qtext:'',ans:fair?'ja':'nej',
+  choices:[cT('ja','Rättvist'),cT('nej','Inte rättvist')],
+  vis:{t:'g10',kind:'fair',cs,obj:c.obj,alt:`${k} skålar med ${c.t}`},
+  steps:[A('Rättvist betyder att alla får lika många. Titta på bilden.',0),A('Räkna hur många det är i varje skål. Jämför dem.',1),A(fair?`Alla skålar har ${cs[0]}. Det är lika många, så det är rättvist.`:`Skålarna har ${cs.join(', ')}. Det är olika många, så det är inte rättvist.`,1)],
+  hint:'Nästan! Titta på skålarna. Har alla lika många?',
+  praise:fair?['Ja, det var rättvist!','Du ser när alla får lika många!','Rätt! Lika många i varje skål.']:['Bra att du såg att det inte var rättvist!','Du har koll på rättvisa!','Rätt! Några fick fler än andra.']},'Är det rättvist?')};
+const cap10=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const TBL={4:[2,5,10],5:[3,4],6:[6,7,8,9]};
+const multItem=(t,f,lvl)=>{const ans=t*f;
+ return mk10({stg:lvl,kind:'mul',key:`10:m${t}x${f}`,qtext:`${t} · ${f} = ?`,spk:`${t} gånger ${f}. Hur mycket?`,ans,tbl:t,big:t>=6&&f>=6,
+  vis:{t:'g10',kind:'array',r:t,c:f,obj:'dot',jump:{n:t,s:f},alt:`${t} rader med ${f} prickar`},
+  steps:[A(`Titta på bilden. Det är ${t} rader med ${f} i varje rad.`,0),A(t<=5?`${t} gånger ${f} betyder ${rep10(f,t)}. Du kan också hoppa på tallinjen.`:`${t} gånger ${f} betyder ${t} hopp av ${f} på tallinjen.`,1),A(`${t} · ${f} = ${ans}.`,1)],
+  hint:'Nästan! Titta på bilden. Hur många rader är det, och hur många i varje rad? Du kan också hoppa på tallinjen.',
+  praise:[`${t} gånger ${f} är ${ans}. Rätt!`,'Du kan gångertabellen!',`${t} rader med ${f} i varje rad blir ${ans}. Bra!`]},`${t} gånger ${f}`)};
+const divItem=(t,f,lvl)=>{const T=t*f;
+ return mk10({stg:lvl,kind:'div',key:`10:d${T}/${t}`,qtext:`${T} ÷ ${t} = ?`,spk:`${T} delat med ${t}. Hur mycket?`,ans:f,tbl:t,big:t>=6&&f>=6,
+  vis:{t:'g10',kind:'divarr',k:t,q:f,obj:'dot',jump:{n:t,s:f,div:true},alt:`${T} prickar i ${t} lika rader`},
+  steps:[A(`Titta på bilden. ${T} ska delas i ${t} lika grupper.`,0),A(`Hur många är det i varje grupp? Tänk: ${t} gånger vad blir ${T}? Du kan också hoppa på tallinjen.`,1),A(`${T} ÷ ${t} = ${f}, eftersom ${t} · ${f} = ${T}.`,1)],
+  hint:'Nästan! Titta på bilden. Hur många är det i varje grupp? Du kan också hoppa på tallinjen.',
+  praise:[`${T} delat med ${t} är ${f}. Rätt!`,'Du delade i lika grupper!',`${t} · ${f} = ${T}, så ${T} ÷ ${t} = ${f}. Bra tänkt!`]},`${T} delat med ${t}`)};
+function pool10(){const r=[];
+ for(let g=2;g<=5;g++)for(let n=2;n<=6;n++)r.push(grpItem(GCTX[(g+n)%GCTX.length],g,n));
+ for(let g=2;g<=6;g++)r.push(bbPts(NAMES10[(g-2)%NAMES10.length],g,2));
+ for(let g=2;g<=5;g++)r.push(bbPts(NAMES10[(g+1)%NAMES10.length],g,3));
+ for(let a=2;a<=4;a++)for(let b=2;b<=4;b++)r.push(bbMix(NAMES10[(a+b)%NAMES10.length],a,b));
+ for(let a=2;a<=5;a++)for(let c=2;c<=8;c++)r.push(arrItem(RCTX[(a+c)%RCTX.length],a,c));
+ for(let k=2;k<=5;k++)for(let q=2;q<=6;q++)r.push(shareItem(SCTX[(k+q)%SCTX.length],k,q));
+ for(let k=2;k<=4;k++)for(let q=2;q<=5;q++){const c=SCTX[(k*q)%SCTX.length],eq=Array(k).fill(q),un=eq.slice();un[0]=q+2;un[k-1]=Math.max(1,q-1);
+  r.push(fairItem(c,eq));r.push(fairItem(SCTX[(k+q+1)%SCTX.length],un.slice(q%k).concat(un.slice(0,q%k))))}
+ for(const lvl of [4,5,6])for(const t of TBL[lvl])for(let f=2;f<=10;f++){r.push(multItem(t,f,lvl));r.push(divItem(t,f,lvl))}
+ return r}
 /* warm-up items (island 0, known material) */
 const tioItem=a=>mk({isl:0,key:`w${a}+?=10`,qtext:`${a} + ? = 10`,ans:10-a,vis:{t:'tf',mode:'fill',a,b:10-a},
  steps:[A(`${a} och ${10-a} är tiokamrater.`,1),A(`${a} + ${10-a} = 10.`,1)],hint:'Nästan! Tänk på tiokamraten.',praise:['Tiokamraterna kan du!',`${a} och ${10-a} blir 10 - rätt!`]});
@@ -657,7 +887,7 @@ const stepItem=(a,d,plus)=>{const ans=plus?a+d:a-d,sg=plus?'+':'-';return mk({is
  vis:{t:'nl',start:a,arcs:[{f:a,t:ans,l:`${sg}${d}`,st:1}]},steps:[A(`Börja på ${a}.`,0),A(`Hoppa ${d} steg: ${a} ${sg} ${d} = ${ans}.`,1)],
  hint:'Nästan! Hoppa på tallinjen.',praise:['Små hopp - du kan det!',`${a} ${sg} ${d} är ${ans} - rätt!`]})};
 /* an item may not show its own answer as a number in the hint or in any step before the last one */
-const leakFree=it=>{const q=(it.qtext.match(/\d+/g)||[]).map(Number);return [it.hint].concat(it.steps.slice(0,-1).map(x=>x.t)).every(t=>(t.match(/\d+/g)||[]).every(n=>+n!==it.ans||q.includes(+n)))};
+const leakFree=it=>{const q=((it.qtext+' '+(it.story||'')).match(/\d+/g)||[]).map(Number);return [it.hint].concat(it.steps.slice(0,-1).map(x=>x.t)).every(t=>(t.match(/\d+/g)||[]).every(n=>+n!==it.ans||q.includes(+n)))};
 const takeOk=(arr,k,fn)=>{const out=[];for(const c of shuffle(arr)){if(out.length>=k)break;const it=fn(c);if(leakFree(it))out.push(it)}return out};
 const POOLS={
  1(){const r=[];for(let n=3;n<=10;n++)r.push(dblItem(n));for(let m=3;m<=9;m++){r.push(nearItem(m,m+1));r.push(nearItem(m+1,m))}return r},
@@ -696,9 +926,20 @@ const POOLS={
   for(let h=1;h<=12;h++){[0,30].forEach(m=>{r.push(a2d(h,m));r.push(setItem(h,m))});
    [15,45].forEach(m=>{r.push(a2d(h,m));r.push(setItem(h,m));r.push(d2a(h,m))});[15,30,45].forEach(m=>{r.push(w2d(h,m));r.push(w2a(h,m))})}
   for(let hr=13;hr<=23;hr++){r.push(pmNum(hr));r.push(pmClk(hr))}
-  return r}};
+  return r},
+ 10(){return pool10()}};
 const CACHE={};
 const poolFor=i=>CACHE[i]||(CACHE[i]=POOLS[i]());
+/* "För lätt!": which items count as harder on each island. Islands 1-5 pull from the next island (not counted in the stars), 6-8 take the hardest 40 percent, 9 and 10 take later stages */
+const hardness=it=>Math.max(0,...(((it.qtext||'')+' '+(it.pre||'')).match(/\d+/g)||[]).map(Number));
+const asHard=(it,o)=>Object.assign({},it,{hard:true,guided:false},o||{});
+function hardPool(isl,n){
+ if(isl>=1&&isl<=5)return poolFor(isl+1).map(it=>asHard(it,{isl:0,from:isl+1}));
+ if(isl>=6&&isl<=8){const sc=isl===8?(it=>(it.c1?1:0)+(it.c2?1:0)+(it.bor?2:0)+Math.max(it.a,it.b)/1000):hardness,P=poolFor(isl).slice().sort((a,b)=>sc(b)-sc(a));
+  return P.slice(0,Math.max(8,Math.ceil(P.length*.4))).map(it=>asHard(it))}
+ if(isl===9){const cur=Math.min(5,lvlOf(n,TH9));return poolFor(9).filter(it=>it.stg>cur).map(it=>asHard(it))}
+ if(isl===10){const cur=lvlOf(n,TH10);return poolFor(10).filter(it=>cur<6?it.stg>cur:(it.stg===6&&it.big)).map(it=>asHard(it))}
+ return[]}
 function warmItems(){const rest=[wdblItem(rnd(2,5)),tenItem(rnd(1,9)),rnd(0,1)?stepItem(rnd(3,8),rnd(1,2),true):stepItem(rnd(4,10),rnd(1,2),false)];
  return [tioItem(rnd(1,9))].concat(shuffle(rest))}
 const ADDW=[(a,b)=>`Du har ${a} klistermärken. Du får ${b} till. Hur många klistermärken har du nu?`,
@@ -723,13 +964,24 @@ const MISSW={'p?':[(k,r)=>`Du har ${k} klistermärken. Du får några till. Nu h
  '?m':[(k,r)=>`Du har några klistermärken. Du ger bort ${k}. Nu har du ${r} kvar. Hur många hade du från början?`,
  (k,r)=>`Det ligger några kanelbullar på brickan. Ni äter upp ${k}. Det är ${r} kvar. Hur många låg där först?`,
  (k,r)=>`Det sitter några fåglar på taket. ${k} flyger iväg. Det är ${r} kvar. Hur många satt där först?`]};
+/* basketball word problems, mixed in with the others. Generic names only */
+const NAMES=['Sam','Noor','Ella','Leo','Maja','Omar'];const nm=()=>pick(NAMES);
+ADDW.push((a,b)=>{const n=nm();return `${n} gör ${a} poäng i första halvlek. I andra halvlek gör ${n} ${b} poäng till. Hur många poäng har ${n} gjort?`},
+ (a,b)=>`Laget har ${a} poäng. Laget gör ${b} poäng till. Hur många poäng har laget nu?`);
+SUBW.push((a,b)=>`Vårt lag har ${a} poäng. Det andra laget har ${b} poäng. Hur många poäng mer har vi?`,
+ (a,b)=>`Det ligger ${a} basketbollar i nätet. ${nm()} tar ${b} bollar till träningen. Hur många bollar är kvar?`);
+MISSW['p?'].push((k,r)=>`Laget vill nå ${r} poäng. Nu har laget ${k} poäng. Hur många poäng saknas?`,
+ (k,r)=>{const n=nm();return `${n} har ${k} poäng. ${n} gör några poäng till. Nu har ${n} ${r} poäng. Hur många poäng gjorde ${n}?`});
+MISSW['?p'].push((k,r)=>`Laget har några poäng. Laget gör ${k} poäng till. Nu har laget ${r} poäng. Hur många poäng hade laget från början?`);
+MISSW['m?'].push((k,r)=>{const n=nm();return `Det ligger ${k} bollar i nätet. ${n} tar några bollar. Det är ${r} kvar. Hur många bollar tog ${n}?`});
+MISSW['?m'].push((k,r)=>{const n=nm();return `Det ligger några bollar i nätet. ${n} tar ${k} bollar. Det är ${r} kvar. Hur många bollar låg där först?`});
 const wordOf=b=>Object.assign({},b,{story:b.mf?pick(MISSW[b.mf])(b.ma,b.mc):pick(b.op==='+'?ADDW:SUBW)(b.a,b.b),qtext:'',pre:'',miss:null,spk:null,col:null,key:'ord:'+b.key,word:true,label:b.qtext.replace(' = ?','')+' (textuppgift)'});
 //#POOLS-END
 
 /* ---------- map ---------- */
-/* nine islands: a snake of three rows of three in landscape (1000x690), two zigzag columns and the last island alone at the bottom in portrait (600x1140) */
-const PL=[null,[170,105],[500,105],[830,105],[830,330],[500,330],[170,330],[170,555],[500,555],[830,555]];
-const PP=[null,[155,100],[445,125],[445,350],[155,325],[155,550],[445,575],[445,800],[155,775],[300,1000]];
+/* ten islands: a snake of rows of 4, 3 and 3 in landscape (1000x690), two zigzag columns in portrait (600x1170) */
+const PL=[null,[125,105],[375,105],[625,105],[875,105],[875,330],[500,330],[125,330],[125,555],[500,555],[875,555]];
+const PP=[null,[155,100],[445,125],[445,350],[155,325],[155,550],[445,575],[445,800],[155,775],[155,1000],[445,1025]];
 const SC_L=.9,SC_P=.9;
 let view='map',mapMsg='',mapAnim=null,S=null,R=null;
 function palm(x,y,s){return `<path d="M${x} ${y}q${6*s} ${-22*s} ${-2*s} ${-44*s}" fill="none" stroke="#8a5a2b" stroke-width="${6*s}" stroke-linecap="round"/><path d="M${x-2*s} ${y-44*s}q${-26*s} ${-6*s} ${-36*s} ${14*s}M${x-2*s} ${y-44*s}q${24*s} ${-10*s} ${38*s} ${8*s}M${x-2*s} ${y-44*s}q${-8*s} ${-24*s} ${-30*s} ${-24*s}M${x-2*s} ${y-44*s}q${10*s} ${-26*s} ${32*s} ${-20*s}" fill="none" stroke="#3f9b52" stroke-width="${9*s}" stroke-linecap="round"/>`}
@@ -747,7 +999,7 @@ function islandSvg(i,x,y,cur,sc){
   rock(x-42,y+8,.9)+rock(x+44,y+6,.9)+`<path d="M${x-44} ${y-2}q44 -34 88 0" fill="none" stroke="#8a5a2b" stroke-width="9" stroke-linecap="round"/><path d="M${x-30} ${y-14}v14M${x} ${y-20}v20M${x+30} ${y-14}v14" stroke="#8a5a2b" stroke-width="4"/>`,
   `<path d="M${x} ${y+12}v-44" stroke="#8a5a2b" stroke-width="5"/><rect x="${x-24}" y="${y-60}" width="48" height="30" rx="6" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x}" y="${y-37}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">?</text>`+rock(x+40,y+12,.8)+rock(x-38,y+10,.7),
   `<rect x="${x-14}" y="${y-54}" width="28" height="58" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><rect x="${x-14}" y="${y-32}" width="28" height="12" fill="#ff7a5f"/><path d="M${x-17} ${y-54}h34l-17 -18z" fill="#ff7a5f"/>`+rock(x-42,y+10,.9)+rock(x+38,y+12,.8),
-  `<rect x="${x-17}" y="${y-62}" width="34" height="74" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-23} ${y-62}h46l-23 -24z" fill="#ff7a5f" stroke="#1b3a40" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-38}" r="13" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M${x} ${y-38}v-8M${x} ${y-38}l6 4" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/><rect x="${x-6}" y="${y-6}" width="12" height="18" rx="6" fill="#8a5a2b"/>`+rock(x-44,y+12,.9)+rock(x+42,y+14,.8)][i];
+  `<rect x="${x-17}" y="${y-62}" width="34" height="74" rx="4" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path d="M${x-23} ${y-62}h46l-23 -24z" fill="#ff7a5f" stroke="#1b3a40" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-38}" r="13" fill="#fff" stroke="#1b3a40" stroke-width="3"/><path d="M${x} ${y-38}v-8M${x} ${y-38}l6 4" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/><rect x="${x-6}" y="${y-6}" width="12" height="18" rx="6" fill="#8a5a2b"/>`+rock(x-44,y+12,.9)+rock(x+42,y+14,.8),hoopDeco(x,y)][i];
  s+=d;
  s+=`<circle cx="${x-70}" cy="${y-38}" r="21" fill="#ff7a5f" stroke="#fff8e8" stroke-width="3"/><text x="${x-70}" y="${y-30}" text-anchor="middle" font-size="26" font-weight="700" font-family="Baloo 2,system-ui,sans-serif" fill="#3b1209">${i}</text>`;
  for(let k=0;k<3;k++){const on=k<st,nw=an&&k>=an.from&&k<an.to;
@@ -757,13 +1009,13 @@ function islandSvg(i,x,y,cur,sc){
  if(cur&&state.companion)s+=`<svg x="${x+26}" y="${y-98}" width="70" height="70" viewBox="0 0 100 100">${COMP_INNER[state.companion]}</svg>`;
  return s+'</g></g>'}
 function mapSvg(land,cur){
- const W=land?1000:600,H=land?690:1140,P=land?PL:PP;
- let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med nio öar">`;
+ const W=land?1000:600,H=land?690:1170,P=land?PL:PP;
+ let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sjökort med tio öar">`;
  s+=`<rect x="-1500" y="-1500" width="4000" height="4000" fill="#0e7480"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.7}" ry="${H*.66}" fill="#128a93"/><ellipse cx="${W/2}" cy="${H/2}" rx="${W*.54}" ry="${H*.5}" fill="#17a0a2" opacity=".75"/>`;
  for(let k=0;k<14;k++){const wx=(k*173+40)%W,wy=(k*257+60)%H;s+=`<path d="M${wx} ${wy}q15 -10 30 0t30 0" fill="none" stroke="#bfeee6" stroke-width="4" stroke-linecap="round" opacity=".4"/>`}
  let rt=`M${P[1][0]} ${P[1][1]}`;for(let i=2;i<=N;i++){const a=P[i-1],b=P[i],vert=land&&a[0]===b[0];rt+=` Q${(a[0]+b[0])/2+(land?(vert?(a[0]>500?90:-90):0):30)} ${(a[1]+b[1])/2-(land&&!vert?50:0)} ${b[0]} ${b[1]}`}
  s+=`<path d="${rt}" fill="none" stroke="#fff8e8" stroke-width="7" stroke-dasharray="1 16" stroke-linecap="round" opacity=".75"/>`;
- const cx=land?335:300,cy=land?218:450;
+ const cx=land?312:300,cy=land?440:450;
  s+=`<g opacity=".55" transform="translate(${cx} ${cy}) scale(.8)"><circle r="30" fill="none" stroke="#fff8e8" stroke-width="3"/><path d="M0 -40v80M-40 0h80" stroke="#fff8e8" stroke-width="3"/><polygon points="0,-30 7,0 0,30 -7,0" fill="#fff8e8"/><text y="-46" text-anchor="middle" font-size="22" fill="#fff8e8" font-family="Baloo 2,system-ui,sans-serif" font-weight="700">N</text></g>`;
  for(let i=1;i<=N;i++)s+=islandSvg(i,P[i][0],P[i][1],i===cur,land?SC_L:SC_P);
  return svgEl(s+'</svg>')}
@@ -777,7 +1029,7 @@ function renderMap(){
   h('button',{class:'btn quiet autoSw',type:'button',role:'switch','aria-checked':String(state.auto),onclick:()=>{state.auto=!state.auto;save();if(!state.auto&&TTS)try{speechSynthesis.cancel()}catch(e){}renderMap()}},'Läs upp automatiskt: '+(state.auto?'På':'Av')),
   h('button',{class:'btn quiet',type:'button',onclick:openParents},'För vuxna')));
  const bub=h('div',{class:'bubble',role:'status','aria-live':'polite'},h('p',{id:'mapmsg'},mapMsg),spkBtn(()=>mapMsg));
- const bot=h('footer',{class:'m-bot'},state.companion?compNode(state.companion):null,bub,h('button',{class:'btn main',type:'button',onclick:()=>startSession()},'Starta dagens pass'));
+ const bot=h('footer',{class:'m-bot'},state.companion?compNode(state.companion):null,bub,h('div',{class:'m-btns'},h('button',{class:'btn main',type:'button',onclick:()=>startSession()},'Starta dagens pass'),h('button',{class:'btn main gold',type:'button',onclick:openResa},icon('mod'),'Min resa')));
  app.replaceChildren(h('main',{class:'screen'},top,mapDiv,bot));
  mapAnim=null}
 function showMap(msg,anim,speakIt){S=null;R=null;mapMsg=msg||'';mapAnim=anim||null;renderMap();if(!state.companion)openChooser();else if(speakIt&&mapMsg)auto(mapMsg)}
@@ -833,6 +1085,18 @@ function openParents(){
    body.append(h('h3',{},'Tid på dygnet'));
    ['Förmiddag','Eftermiddag','Kväll'].forEach((nm,k)=>body.append(h('div',{class:'row'},h('b',{},nm),h('span',{},bk[k][1]?`${Math.round(100*bk[k][0]/bk[k][1])} % rätt direkt (${bk[k][1]} svar)`:'inga svar än'))));
    body.append(h('p',{class:'note'},'Andel rätt på första försöket, efter när på dagen passet startade. Med få pass säger det inte mycket.'))}
+  body.append(h('h3',{},'Modstjärnor'));
+  body.append(h('div',{class:'row'},h('b',{},'Modstjärnor hon har fått'),h('span',{id:'modcount'},String(state.mod))));
+  body.append(h('p',{class:'note'},'Hon får en modstjärna när hon trycker på "Jag vet inte", försöker igen och lyckas, kommer tillbaka efter en paus eller trycker på "För lätt!". Högst 3 per pass, så att de betyder något.'));
+  body.append(h('h3',{},'"För lätt!"-tryck'));
+  const fbI=state.fl.by,fbTot=state.fl.ev.length;
+  body.append(h('p',{},fbTot?`Senaste ${fbTot} tryck:`:'Inga tryck än.'));
+  state.fl.ev.slice(-8).reverse().forEach(x=>body.append(h('div',{class:'row'},h('span',{},`${x.d}, ö ${x.isl} (${ISLES[x.isl]})`),h('span',{},x.it||''))));
+  for(let i=1;i<=N;i++){const y=fbI[i];if(y&&y.n)body.append(h('div',{class:'row'},h('b',{},`Ö ${i}: ${y.n} pass med tryck`),h('span',{},y.t?`svårare uppgifter: ${y.r} av ${y.t} rätt direkt`+(state.fast[i]?', ön är markerad som snabbspårad':''):'inga svårare uppgifter besvarade än')))}
+  body.append(h('p',{class:'note'},'Trycker hon två gånger på samma ö (olika pass) och klarar de svårare uppgifterna mest rätt direkt, markeras ön som snabbspårad och nästa ö öppnas. Trycker hon när det inte finns något svårare erbjuds nästa ö, även om den är låst.'));
+  body.append(h('h3',{},'Lugn start'));
+  body.append(h('p',{},`Erbjuden ${state.calm.o} gånger när hon var arg eller trött före passet. Hon valde att blåsa ut ljusen ${state.calm.l} gånger, rita ${state.calm.r} gånger och börja direkt ${state.calm.d} gånger.`));
+  body.append(h('p',{class:'note'},`Teckningar i Min bok: ${loadBook().length}. De sparas separat och nollställs inte med framstegen.`));
   body.append(h('p',{class:'note'},'Framstegen sparas bara på den här enheten.'));
   const act=h('div',{class:'actions'});
   const reset=h('button',{class:'btn small',type:'button',onclick:()=>{act.replaceChildren(h('p',{},'Vill du verkligen nollställa allt? Det går inte att ångra.'),
@@ -845,42 +1109,86 @@ function openParents(){
  const ov=h('div',{class:'overlay',id:'parents',role:'dialog','aria-modal':'true','aria-label':'För vuxna'},h('div',{class:'panel'},h('h2',{},'För vuxna'),body));
  draw();document.body.append(ov)}
 
+/* ---------- Min resa and Min bok ---------- */
+const fmtDate=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?`${+m[3]} ${['jan','feb','mars','april','maj','juni','juli','aug','sep','okt','nov','dec'][+m[2]-1]} ${m[1]}`:(d||'')};
+function openResa(){
+ if(document.getElementById('resa'))return;
+ const done=[],learned=[];for(let i=1;i<=N;i++){const st=starsFor(i);if(st>=1)done.push(i);if(st>=2)learned.push(i)}
+ const fast=fasterList(state.times,5);
+ const body=h('div',{});
+ body.append(h('p',{},'Det här är din egen resa. Här jämför du dig bara med dig själv.'));
+ body.append(h('div',{class:'res-tiles'},h('div',{class:'tile'},h('b',{id:'rtotal'},String(total(state))),h('span',{},'uppgifter du har löst')),h('div',{class:'tile'},h('b',{id:'rmod'},icon('mod'),String(state.mod)),h('span',{},'modstjärnor'))));
+ body.append(h('p',{class:'note',style:'margin-top:0'},'Du får en modstjärna när du vågar: att fråga, försöka igen, komma tillbaka eller säga till.'));
+ body.append(h('h3',{},'Öar du har erövrat'));
+ if(done.length)done.forEach(i=>body.append(h('div',{class:'row'},h('b',{},ISLES[i]),starsRow(starsFor(i)))));
+ else body.append(h('p',{},'Din första stjärna väntar på dig. Varje ö du övar på tar dig närmare.'));
+ body.append(h('h3',{},'Det här går fortare nu'));
+ if(fast.length){fast.forEach(m=>body.append(h('div',{class:'row'},h('span',{},m.t.replace(' = ?','')),h('b',{},'Fortare än förut!'))));body.append(h('p',{class:'note'},'Du svarar snabbare på de här än tidigare. Bra jobbat!'))}
+ else body.append(h('p',{},'Fortsätt öva, så syns det här när något går fortare för dig.'));
+ body.append(h('h3',{},'Det här har du lärt dig'));
+ if(learned.length)body.append(h('ul',{class:'res-list'},learned.map(i=>h('li',{},LEARN[i]))));
+ else body.append(h('p',{},'När du får två stjärnor på en ö skriver vi här vad du har lärt dig.'));
+ const act=h('div',{class:'actions'},h('button',{class:'btn main gold',type:'button',style:'min-height:56px;font-size:22px',onclick:()=>{ov.remove();openBok()}},'Min bok'),h('button',{class:'btn',type:'button',onclick:()=>ov.remove()},'Stäng'));
+ body.append(act);
+ const ov=h('div',{class:'overlay',id:'resa',role:'dialog','aria-modal':'true','aria-label':'Min resa'},h('div',{class:'panel'},h('h2',{},'Min resa'),body));
+ document.body.append(ov);const f=ov.querySelector('.btn');if(f)f.focus()}
+function openBok(){
+ if(document.getElementById('bok'))return;
+ const inner=h('div',{});
+ const grid=()=>{
+  const a=loadBook().slice().reverse();
+  inner.replaceChildren(
+   a.length?h('div',{class:'bokgrid'},a.map(x=>h('button',{class:'bokcard',type:'button','aria-label':'Teckning från '+fmtDate(x.d),onclick:()=>big(x)},h('img',{src:x.img,alt:'Din teckning'}),h('span',{},fmtDate(x.d))))):h('p',{},'Här samlas dina teckningar. Rita något och tryck på "Spara i min bok".'),
+   h('div',{class:'actions'},h('button',{class:'btn',type:'button',onclick:()=>{ov.remove();openResa()}},'Tillbaka till Min resa'),h('button',{class:'btn main',type:'button',style:'min-height:48px;font-size:20px',onclick:()=>ov.remove()},'Stäng')))};
+ const big=x=>{
+  const act=h('div',{class:'actions'});
+  const back=h('button',{class:'btn',type:'button',onclick:grid},'Tillbaka till boken');
+  const del=h('button',{class:'btn',type:'button',style:'background:#ffd9cf',onclick:()=>{act.replaceChildren(h('p',{style:'width:100%'},'Vill du ta bort den här teckningen? Den går inte att få tillbaka.'),
+    h('button',{class:'btn',type:'button',style:'background:#ffd9cf',onclick:()=>{bookDel(x.id);grid()}},'Ja, ta bort'),h('button',{class:'btn',type:'button',onclick:()=>big(x)},'Nej, behåll'))}},'Ta bort');
+  act.append(back,del);
+  inner.replaceChildren(h('img',{class:'bigdraw',src:x.img,alt:'Din teckning från '+fmtDate(x.d)}),h('p',{class:'note'},fmtDate(x.d)),act)};
+ const ov=h('div',{class:'overlay',id:'bok',role:'dialog','aria-modal':'true','aria-label':'Min bok'},h('div',{class:'panel'},h('h2',{},'Min bok'),inner));
+ grid();document.body.append(ov);const f=ov.querySelector('button');if(f)f.focus()}
+
 /* ---------- session ---------- */
-function startSession(forced){
+function startSession(forced,opts){
  const isl=forced||dayIsland(),used=new Set();
  const takeFrom=(pool,n)=>{const out=[];for(const it of shuffle(pool)){if(out.length>=n)break;if(used.has(it.key))continue;used.add(it.key);out.push(it)}return out};
  const warm=warmItems();warm.forEach(w=>used.add(w.key));
- /* island 9: mostly the stage she is on, earlier stages less the better she does */
- const w9=isl===9?weights9(state.stats[9].n,state.stats[9].last):null;
- const take9=n=>{const pool=poolFor(9).filter(it=>!used.has(it.key));let out=wsample(pool,it=>w9[it.stg],n);if(out.length<n)out=out.concat(shuffle(pool.filter(it=>!out.includes(it))).slice(0,n-out.length));out.forEach(it=>used.add(it.key));return out.sort((a,b)=>a.stg-b.stg)};
- const main=(w9?take9(8):takeFrom(poolFor(isl),8)).map((it,k)=>k<2?Object.assign({},it,{guided:true}):it);
+ /* islands 9 and 10: mostly the stage she is on, earlier stages less the better she does */
+ const wFor=i=>i===9?weights9(state.stats[9].n,state.stats[9].last):i===10?weights10(state.stats[10].n,state.stats[10].last):null;
+ const wT=wFor(isl);
+ const takeT=n=>{const pool=poolFor(isl).filter(it=>!used.has(it.key));let out=wsample(pool,it=>wT[it.stg],n);if(out.length<n)out=out.concat(shuffle(pool.filter(it=>!out.includes(it))).slice(0,n-out.length));out.forEach(it=>used.add(it.key));return out.sort((a,b)=>a.stg-b.stg)};
+ const main=(wT?takeT(8):takeFrom(poolFor(isl),8)).map((it,k)=>k<2?Object.assign({},it,{guided:true}):it);
  const mix=[];const islands=[];for(let i=1;i<=isl;i++)islands.push(i);
  const wp=[];[1,3,4,6,7].filter(i=>i<=isl).forEach(i=>poolFor(i).forEach(it=>{if((it.op||it.mf)&&!used.has(it.key)&&!used.has('ord:'+it.key))wp.push(it)}));
  const wpHi=wp.filter(it=>it.isl>=6);
  if(wp.length){const b=pick(isl>=6&&wpHi.length&&Math.random()<.7?wpHi:wp);const w=wordOf(b);used.add(w.key);used.add(b.key);mix.push(w)}
- let guard=0;while(mix.length<4&&guard++<60){const i=pick(islands),it=i===9&&w9?wsample(poolFor(9),x=>w9[x.stg],1)[0]:pick(poolFor(i));if(!it||used.has(it.key))continue;used.add(it.key);mix.push(it)}
+ let guard=0;while(mix.length<4&&guard++<60){const i=pick(islands),wi=wFor(i),it=wi?wsample(poolFor(i),x=>wi[x.stg],1)[0]:pick(poolFor(i));if(!it||used.has(it.key))continue;used.add(it.key);mix.push(it)}
  const mixed=shuffle(mix);
  const before={};for(let i=1;i<=N;i++)before[i]=starsFor(i);
  S={isl,phases:[{k:'warm',name:'Värm upp',items:warm},{k:'main',name:'Dagens ö',items:main},{k:'mix',name:'Blandat',items:mixed}],p:0,i:0,before,unl:Array.from({length:N},(_,k)=>unlocked(k+1)),mainOk:0,mainN:0,mainMs:[],lp:'',drawOpen:false,
-  itemNo:0,lastOffer:-99,prevFW:false,curFW:false,pend:[],offer:false,pausing:false,sesLogged:false,
-  ses:{d:today(),h:new Date().getHours(),isl,mb:'',ma:'',ok:0,n:0,ik:0,lk:0,pa:0,pc:''}};
+  itemNo:0,lastOffer:-99,prevFW:false,curFW:false,pend:[],offer:false,pausing:false,sesLogged:false,used,modN:0,easyUsed:false,lead:'',itemMod:false,calmDraw:false,hN:0,hOk:0,
+  ses:{d:today(),h:new Date().getHours(),isl,mb:'',ma:'',ok:0,n:0,ik:0,lk:0,pa:0,pc:'',ms:0,cs:''}};
  buildSession();
- askMood(m=>{S.ses.mb=m;if(m)logMood('f',m);showItem()})}
+ if(opts&&opts.noMood){showItem();return}
+ askMood(m=>{S.ses.mb=m;if(m)logMood('f',m);if(CALM_MOODS.includes(m))calmOffer(showItem);else showItem()})}
 const SHAPES=['<circle cx="20" cy="20" r="14"/>','<rect x="7" y="7" width="26" height="26" rx="6"/>','<polygon points="20,5 35,33 5,33"/>',`<polygon points="${starPts(20,21,17)}"/>`];
 function buildSession(){
  R={};
  R.prog=SHAPES.map((sh,k)=>h('li',{'aria-hidden':'true'},svgEl(`<svg viewBox="0 0 40 40">${sh}</svg>`)));
- R.phase=h('span',{class:'phase'});R.count=h('span',{class:'count'});
- const top=h('header',{class:'s-top'},h('button',{class:'btn quiet',type:'button','aria-label':'Till kartan',onclick:()=>{commitSes();showMap('Välkommen tillbaka! Du kan alltid fortsätta senare.')}},icon('home'),'Kartan'),h('ol',{class:'prog'},R.prog),R.phase,R.count);
+ R.phase=h('span',{class:'phase'});R.count=h('span',{class:'count'});R.modn=h('b',{},String(state.mod));R.modc=h('span',{class:'modc',role:'img','aria-label':state.mod+' modstjärnor'},icon('mod'),R.modn);
+ const top=h('header',{class:'s-top'},h('button',{class:'btn quiet',type:'button','aria-label':'Till kartan',onclick:()=>{commitSes();showMap('Välkommen tillbaka! Du kan alltid fortsätta senare.')}},icon('home'),'Kartan'),h('ol',{class:'prog'},R.prog),R.phase,R.count,R.modc);
  R.story=h('p',{class:'story'});R.pre=h('p',{class:'pre'});R.qnum=h('p',{class:'qnum'});R.colbox=h('div',{class:'colbox',hidden:true});R.vis=h('div',{class:'vis'});R.clockBox=h('div',{class:'clkbox',hidden:true});
  R.pic=h('button',{class:'btn small',type:'button',onclick:()=>{if(!S||!S.item)return;drawVisual(S.item,Math.min(1,S.item.hs));R.pic.hidden=true;helpUse('pic')}},icon('eye'),'Visa bild');
  R.drawBtn=h('button',{class:'btn small',type:'button','aria-pressed':'false',onclick:toggleDraw},icon('pencil'),'Rita');
  R.idk=h('button',{class:'btn small',type:'button',onclick:idk},'Jag vet inte');
+ R.easyB=h('button',{class:'btn small easy',type:'button',hidden:true,onclick:tooEasy},'För lätt!');
  R.fbText=h('p',{});
  R.step=h('button',{class:'btn main',type:'button',onclick:stepNext},'Nästa steg');
  R.fb=h('div',{class:'fb',role:'status','aria-live':'polite'},state.companion?compNode(state.companion):null,R.fbText,spkBtn(()=>R.fbText.textContent));
  R.pbox=h('div',{class:'pbox',hidden:true});
- const q=h('section',{class:'qcard'},h('div',{class:'q-head'},h('span',{class:'phase',style:'opacity:.7'},'Uppgift'),spkBtn(()=>qSpoken(S&&S.item))),R.story,R.pre,R.qnum,R.colbox,R.vis,R.clockBox,h('div',{class:'tools'},R.pic,R.drawBtn,R.idk),R.fb);
+ const q=h('section',{class:'qcard'},h('div',{class:'q-head'},h('span',{class:'phase',style:'opacity:.7'},'Uppgift'),spkBtn(()=>qSpoken(S&&S.item))),R.story,R.pre,R.qnum,R.colbox,R.vis,R.clockBox,h('div',{class:'tools'},R.pic,R.drawBtn,R.idk,R.easyB),R.fb);
  R.abox=h('div',{class:'abox','aria-label':'Ditt svar'});
  R.keys=h('div',{class:'keys'},[1,2,3,4,5,6,7,8,9].map(n=>h('button',{class:'key',type:'button',onclick:()=>typeDigit(String(n))},String(n))),
   h('button',{class:'key del',type:'button',onclick:delKey},'Sudda'),
@@ -937,7 +1245,13 @@ function resetInput(){S.input='';if(S.item&&S.item.col){S.cols={h:'',t:'',o:''};
 function fb(t,sp){R.fbText.textContent=t;if(sp)auto(t)}
 /* help messages are remembered, so "Fortsätt" after a pause can show them again */
 function fbh(t,sp){S.helpText=t;fb(t,sp)}
-function drawVisual(it,stage){const v=buildVisual(it.vis&&Object.assign({ans:it.ans},it.vis),stage);R.vis.replaceChildren();if(v){R.vis.append(v);R.vis.hidden=false}else R.vis.hidden=true}
+function drawVisual(it,stage){
+ const vs=it.vis;
+ if(vs&&vs.t==='g10'&&vs.kind==='share'){
+  if(shareW&&shareW.key===it.key){shareW.setStage(stage);R.vis.hidden=false;return}
+  if(shareW)shareW.stop();
+  shareW=makeShare(it,vs);shareW.setStage(stage);R.vis.replaceChildren(shareW.el);R.vis.hidden=false;return}
+ const v=buildVisual(vs&&Object.assign({ans:it.ans},vs),stage);R.vis.replaceChildren();if(v){R.vis.append(v);R.vis.hidden=false}else R.vis.hidden=true}
 const INTRO=['Först värmer vi upp med sånt du kan.',null,'Nu blandar vi lite.'];
 const modeOf=it=>it.choices?'ch':it.setter?'set':'num';
 const ASK={num:'Skriv svaret och tryck Klar.',ch:'Tryck på det du tror är rätt.',set:'Dra visarna och tryck Klar.'};
@@ -952,12 +1266,14 @@ function ansUI(){
  R.klar.hidden=!(mode==='set'&&go&&!S.done);
  R.next.hidden=!S.done;
  R.idk.hidden=!!S.done;
+ R.easyB.hidden=!!S.done||S.p!==1||S.easyUsed||hold||S.pausing;
  if(mode==='num'&&go&&!S.done)showInput()}
 function showItem(){
  const ph=S.phases[S.p],it=ph.items[S.i];
  S.itemNo++;S.prevFW=S.curFW;S.curFW=false;
  S.item=it;S.attempt=0;S.input='';S.cols={h:'',t:'',o:''};S.act='o';S.mk={c:'',b:false};S.walk=null;S.done=false;S.t0=Date.now();S.tReset=!!state.auto;
- S.wrongs=0;S.asked=false;S.trouble=false;S.pre=new Set();S.logged=new Set();S.offer=false;S.offeredThis=false;S.helpText='';S.clk=null;
+ S.wrongs=0;S.asked=false;S.trouble=false;S.pre=new Set();S.logged=new Set();S.offer=false;S.offeredThis=false;S.helpText='';S.clk=null;S.itemMod=false;
+ if(shareW){shareW.stop();shareW=null}
  if(S.pausing)backFromPause();
  R.pbox.hidden=true;
  setProg();R.phase.textContent=ph.name;R.count.textContent=`Fråga ${S.i+1} av ${ph.items.length}`;
@@ -976,6 +1292,8 @@ function showItem(){
  ansUI();
  const intro=it.easy?'Här är en lättare uppgift.':S.i===0?(S.p===1?`Nu till ${ISLES[S.isl]}!`:INTRO[S.p]):null;
  if(it.guided){startWalk(true,qSpoken(it));return}
+ const lead=S.lead;S.lead='';
+ if(lead){fb(lead+' '+ASK[modeOf(it)],false);auto(lead+' '+qSpoken(it));return}
  fb(intro?intro+' '+ASK[modeOf(it)]:ASK[modeOf(it)],false);
  auto(qSpoken(it))}
 function startWalk(guided,pre){if(!guided){trouble();logHelp('walk')}S.walk={i:0,n:guided?S.item.steps.length-1:S.item.steps.length,guided};renderWalk(pre)}
@@ -1006,7 +1324,7 @@ const KIND=['Bra att du frågar! Så här kan man tänka.','Bra att du frågar! 
 function idk(){
  if(!S||!S.item||S.done||S.offer||S.pausing)return;
  const it=S.item,kind=pick(KIND);
- S.ses.ik++;S.asked=true;trouble();
+ S.ses.ik++;S.asked=true;trouble();awardMod('idk');
  if(S.walk){
   logHelp('walk');if(S.attempt<1)S.attempt=1;
   if(S.walk.i<S.walk.n-1){S.walk.i++;renderWalk(kind)}else fbh(kind+' Titta på sista steget, så hittar du svaret.',true);
@@ -1038,6 +1356,71 @@ function pauseChoice(c){
  else{ansUI();fb(R.fbText.textContent,true)}}
 function easyItem(){const src=pick(poolFor(1).concat(poolFor(2)).filter(it=>it.ans<=12));return Object.assign({},src,{isl:0,easy:true,guided:false,key:'e:'+src.key,praise:['Bra!']})}
 function insertEasy(){S.phases[S.p].items.splice(S.i,0,easyItem());showItem()}
+/* ---- modstjärnor: a purple heart-star for courage, at most three per session ---- */
+function updateMod(){if(!R||!R.modn)return;R.modn.textContent=String(state.mod);R.modc.setAttribute('aria-label',state.mod+' modstjärnor')}
+function awardMod(k){
+ if(!S||S.modN>=MOD_CAP)return false;
+ if(k!=='lat'){if(S.itemMod)return false;S.itemMod=true}
+ S.modN++;S.ses.ms=S.modN;state.mod++;save();updateMod();
+ const old=document.getElementById('modtoast');if(old)old.remove();
+ const t=h('div',{class:'modtoast',id:'modtoast',role:'status','aria-live':'polite'},icon('mod'),h('p',{},'Modstjärna! '+MOD_LINES[k]));
+ document.body.append(t);setTimeout(()=>{if(t.parentNode)t.remove()},3800);
+ return true}
+/* ---- "För lätt!": the rest of today's main items are swapped for harder ones ---- */
+function tallyHard(first){const by=state.fl.by[S.isl]||(state.fl.by[S.isl]={n:0,r:0,t:0});by.t=Math.min(999,by.t+1);if(first)by.r=Math.min(999,by.r+1);S.hN++;if(first)S.hOk++}
+function pickHard(isl,cnt){
+ const pool=hardPool(isl,state.stats[isl].n).filter(it=>!S.used.has(it.key));
+ const out=shuffle(pool).slice(0,cnt);if(isl>=9)out.sort((a,b)=>a.stg-b.stg);
+ out.forEach(it=>S.used.add(it.key));return out}
+function tooEasy(){
+ if(!S||!S.item||S.done||S.offer||S.pausing||S.p!==1||S.easyUsed)return;
+ const isl=S.isl,by=state.fl.by[isl]||(state.fl.by[isl]={n:0,r:0,t:0});
+ S.easyUsed=true;by.n=Math.min(999,by.n+1);
+ state.fl.ev.push({d:today(),isl,it:String(S.item.label||S.item.qtext||'').replace(' = ?','').slice(0,60)});if(state.fl.ev.length>60)state.fl.ev.shift();
+ const master=isMastered(by);if(master)state.fast[isl]=true;
+ save();
+ awardMod('lat');
+ const ph=S.phases[1],cnt=ph.items.length-S.i,hard=master?[]:pickHard(isl,cnt);
+ if(!hard.length&&isl<N){offerNext(isl);return}
+ if(!hard.length){R.fbText.textContent='Bra att du säger till! Du är redan på den svåraste ön, så vi fortsätter här.';auto(R.fbText.textContent);ansUI();return}
+ ph.items.splice(S.i,cnt,...hard);S.itemNo--;S.lead='Bra att du säger till! Då tar vi något svårare.';showItem()}
+function offerNext(isl){
+ S.offer=true;
+ const t='Bra att du säger till! Vill du prova nästa ö?';
+ R.pbox.replaceChildren(h('button',{class:'btn main',type:'button',onclick:()=>{state.open[isl+1]=true;save();commitSes();startSession(isl+1,{noMood:true})}},'Ja, prova nästa ö'),
+  h('button',{class:'btn',type:'button',onclick:()=>{S.offer=false;R.pbox.hidden=true;fb('Okej, vi stannar här.',true);ansUI()}},'Nej, vi stannar här'));
+ R.pbox.hidden=false;R.fbText.textContent=t;auto(t);ansUI()}
+/* ---- calm start: after "arg" or "trött" before the first item. Never forced ---- */
+const CALM_MOODS=['arg','trott'];
+function calmOffer(done){
+ state.calm.o++;save();
+ let tm=0,closed=false;
+ const close=()=>{closed=true;clearTimeout(tm);ov.remove()};
+ const panel=h('div',{class:'panel calm'});
+ const choose=c=>{if(closed)return;state.calm[{ljus:'l',rita:'r',direkt:'d'}[c]]++;S.ses.cs=c;save();
+  if(c==='direkt'){close();done()}
+  else if(c==='rita'){close();S.calmDraw=true;pauseDraw()}
+  else breath()};
+ const intro=()=>{panel.replaceChildren(h('h2',{},'Vill du vila en stund först?'),h('p',{},'Du bestämmer. Du kan också börja direkt.'),
+  h('div',{class:'pbox'},h('button',{class:'btn main',type:'button',onclick:()=>choose('ljus')},'Blås ut ljusen'),h('button',{class:'btn main',type:'button',onclick:()=>choose('rita')},'Rita en stund'),h('button',{class:'btn',type:'button',onclick:()=>choose('direkt')},'Börja direkt')))};
+ const breath=()=>{
+  let x='';for(let i=0;i<5;i++){const cx=30+i*60;x+=`<g><rect x="${cx-10}" y="52" width="20" height="50" rx="3" fill="#fff8e8" stroke="#1b3a40" stroke-width="3"/><path class="fl" d="M${cx} 16q9 14 0 30q-9-16 0-30z" fill="#f5b82e" stroke="#e8533a" stroke-width="2"/><path class="sm" d="M${cx} 46q-7-8 0-14q7-6 0-14" fill="none" stroke="#a9b8bb" stroke-width="3" stroke-linecap="round"/></g>`}
+  const svg=svgEl(`<svg viewBox="0 0 300 110" class="vsvg candles" role="img" aria-label="Fem ljus">${x}</svg>`);
+  const fl=[...svg.querySelectorAll('.fl')],sm=[...svg.querySelectorAll('.sm')];
+  const lab=h('span',{},'Andas in'),stat=h('p',{role:'status','aria-live':'polite',style:'text-align:center;font-weight:700'},'5 ljus kvar');
+  let phase='in',blown=false,left=5;
+  const circ=h('button',{class:'bcirc',type:'button','aria-label':'Blås ut ett ljus',onclick:()=>{if(phase==='out'&&!blown&&left>0){blown=true;out()}}},lab);
+  const startBtn=h('button',{class:'btn main',type:'button',hidden:true,onclick:()=>{close();done()}},'Nu börjar vi');
+  const out=()=>{if(left<=0)return;const i=5-left;fl[i].style.display='none';sm[i].style.display='block';left--;
+   if(left>0)stat.textContent=left+' ljus kvar';else{clearTimeout(tm);lab.textContent='Bra!';stat.textContent='Alla ljusen är släckta. Nu är det lugnare.';startBtn.hidden=false;circ.disabled=true}};
+  const setP=p=>{phase=p;blown=false;lab.textContent=p==='in'?'Andas in':'Blås ut';circ.setAttribute('aria-label',p==='in'?'Andas in':'Blås ut ett ljus. Tryck nu.');circ.style.transform=p==='in'?'scale(1)':'scale(.55)'};
+  const cycle=()=>{if(closed||left<=0)return;setP('in');tm=setTimeout(()=>{if(closed)return;setP('out');tm=setTimeout(()=>{if(closed)return;if(!blown)out();if(left>0)cycle()},4000)},4000)};
+  panel.replaceChildren(h('h2',{},'Blås ut ljusen'),h('p',{},'Andas in när cirkeln växer. Blås ut när den blir mindre, och tryck på cirkeln. Då släcks ett ljus.'),svg,h('div',{class:'bwrap'},circ),stat,
+   h('div',{class:'actions'},startBtn,h('button',{class:'btn',type:'button',onclick:()=>{close();done()}},'Börja direkt')));
+  cycle()};
+ const ov=h('div',{class:'overlay',id:'calm',role:'dialog','aria-modal':'true','aria-label':'Lugn start'},panel);
+ intro();document.body.append(ov);auto('Vill du vila en stund först? Du bestämmer.');const f=ov.querySelector('button');if(f)f.focus()}
+function pauseBack(){backFromPause();if(S.calmDraw){S.calmDraw=false;showItem();return}awardMod('paus')}
 /* ---- answering ---- */
 function submit(){
  if(!S||!S.item||S.done||S.offer||S.pausing)return;
@@ -1055,13 +1438,15 @@ function judge(ok,btn){
  if(ok){
   S.done=true;const first=S.attempt===0;
   if(first)record(it,true);
-  if(first&&!it.guided&&!it.easy){const ms=Date.now()-S.t0;if(ms>0&&ms<120000){const k=it.key,m=state.times[k]||(state.times[k]={t:it.label||it.qtext,ms:[]});m.ms.push(ms);if(m.ms.length>5)m.ms.shift();save();if(S.p===1)S.mainMs.push(ms)}}
-  if(S.p===1&&!it.guided&&!it.easy){S.mainN++;if(first)S.mainOk++}
+  if(first&&!it.guided&&!it.easy){const ms=Date.now()-S.t0;if(ms>0&&ms<120000){const k=it.key,m=state.times[k]||(state.times[k]={t:it.label||it.qtext,ms:[]});m.ms.push(ms);if(m.ms.length>8)m.ms.shift();save();if(S.p===1)S.mainMs.push(ms)}}
+  if(S.p===1&&!it.guided&&!it.easy&&!it.hard){S.mainN++;if(first)S.mainOk++}
+  if(it.hard)tallyHard(first);
   if(!it.guided&&!it.easy){S.ses.n++;if(first)S.ses.ok++}
   S.pend=pendResolve(S.pend,true);save();
   const msg=it.easy?'Bra! Det där gick lätt. Nu fortsätter vi.':first?praise(it):pick(['Nu stämmer det! Bra att du försökte igen.','Så ja! Du rättade dig själv.','Nu fick du det! Bra jobbat.']);
   if(btn){R.chs.querySelectorAll('button').forEach(b=>{b.disabled=true});btn.classList.add('ok')}
   ansUI();R.pic.hidden=true;fb(msg,true);R.next.focus();
+  if(!first&&S.wrongs>0)awardMod('igen');else if(it.easy)awardMod('paus');
  }else{
   S.pend=pendResolve(S.pend,false);S.wrongs++;
   if(btn){btn.classList.add('tried');btn.disabled=true}
@@ -1079,7 +1464,7 @@ function nextItem(){
  if(S.i>=S.phases[S.p].items.length){S.p++;S.i=0;if(S.p>=S.phases.length){finish();return}}
  showItem()}
 /* ---- session log and mood ---- */
-function commitSes(){if(!S||S.sesLogged||!S.ses)return;if(!S.ses.n&&!S.ses.ik&&!S.ses.lk)return;S.sesLogged=true;state.slog.push(S.ses);if(state.slog.length>60)state.slog=state.slog.slice(-60);save()}
+function commitSes(){if(!S||S.sesLogged||!S.ses)return;if(!S.ses.n&&!S.ses.ik&&!S.ses.lk&&!S.ses.cs)return;S.sesLogged=true;state.slog.push(S.ses);if(state.slog.length>60)state.slog=state.slog.slice(-60);save()}
 function logMood(w,m){state.moods.push({d:today(),h:new Date().getHours(),w,m});if(state.moods.length>120)state.moods=state.moods.slice(-120);save()}
 function askMood(cb){
  let done=false;const fin=m=>{if(done)return;done=true;ov.remove();cb(m)};
@@ -1090,9 +1475,11 @@ function finish(){
  state.sessions.push(today());if(state.sessions.length>200)state.sessions=state.sessions.slice(-200);save();
  const isl=S.isl,from=S.before[isl];
  if(S.mainN>=6&&S.mainOk===S.mainN&&(isl>=8||median(S.mainMs)<=FAST_MS)&&!state.fast[isl]){state.fast[isl]=true;save()}
+ if(!state.fast[isl]&&isMastered(state.fl.by[isl])){state.fast[isl]=true;save()}
  const to=starsFor(isl);
  let msg=`Bra jobbat! Du har övat på ${ISLES[isl]} i dag.`+(S.mainOk>0?` ${S.mainOk} rätt direkt!`:'');
  if(to>from)msg+=' Du fick en ny stjärna!';
+ if(S.modN>0)msg+=S.modN===1?' Du fick en modstjärna!':` Du fick ${S.modN} modstjärnor!`;
  const nu=Array.from({length:N},(_,k)=>k+1).find(i=>unlocked(i)&&!S.unl[i-1]);
  if(nu)msg+=` Nu är ${ISLES[nu]} öppen!`;
  commitSes();
@@ -1116,9 +1503,10 @@ function buildDraw(){
  const gbtns=[['','Tomt'],['tf','Tiorutor'],['nl','Tallinje']].map(([g,t])=>h('button',{class:'chip',type:'button','data-g':g,'aria-pressed':String(g===''),onclick:()=>setGuide(g)},t));
  const cols=[['#1b3a40','Mörk penna'],['#d6452e','Röd penna'],['#1c4aa5','Blå penna']];
  const sws=cols.map(([c,n])=>{const b=h('button',{class:'sw',type:'button','aria-label':n,'aria-pressed':String(c===pad.color),onclick:()=>{pad.color=c;sws.forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}});b.style.background=c;return b});
- R.backBtn=h('button',{class:'btn small',type:'button',hidden:true,onclick:backFromPause},'Tillbaka');
+ R.backBtn=h('button',{class:'btn small',type:'button',hidden:true,onclick:pauseBack},'Tillbaka');
  R.padNote=h('p',{class:'note',hidden:true,style:'margin:0'},'Rita vad du vill. Ingen rättar. Tryck på Tillbaka när du vill fortsätta.');
- R.draw=h('section',{class:'drawbox',hidden:true,'aria-label':'Ritfält'},h('div',{class:'dtools'},gbtns,sws,h('button',{class:'chip',type:'button',onclick:()=>{pad.strokes=[];redraw()}},'Sudda allt'),R.backBtn),R.padNote,cv);
+ R.bookMsg=h('p',{class:'note',role:'status','aria-live':'polite',hidden:true,style:'margin:0'});
+ R.draw=h('section',{class:'drawbox',hidden:true,'aria-label':'Ritfält'},h('div',{class:'dtools'},gbtns,sws,h('button',{class:'chip',type:'button',onclick:()=>{pad.strokes=[];redraw()}},'Sudda allt'),h('button',{class:'chip',type:'button',onclick:saveToBook},'Spara i min bok'),R.backBtn),R.padNote,R.bookMsg,cv);
  R.canvas=canvas;R.cv=cv;
  const pos=e=>{const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
  canvas.addEventListener('pointerdown',e=>{e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);pad.cur={c:pad.color,p:[p,[p[0]+.0005,p[1]]]};pad.strokes.push(pad.cur);redraw()});
@@ -1128,7 +1516,19 @@ function buildDraw(){
 function fit(){const c=R&&R.canvas;if(!c)return;const r=c.getBoundingClientRect();if(!r.width||!r.height)return;const d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);redraw()}
 function redraw(){const c=R&&R.canvas;if(!c)return;const x=c.getContext('2d');if(!x)return;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.lineCap='round';x.lineJoin='round';x.lineWidth=5*(window.devicePixelRatio||1);
  pad.strokes.forEach(s=>{x.strokeStyle=s.c;x.beginPath();s.p.forEach((q,k)=>{const px=q[0]*c.width,py=q[1]*c.height;k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()})}
-function clearDraw(){pad.strokes=[];pad.cur=null;redraw()}
+function clearDraw(){pad.strokes=[];pad.cur=null;if(R&&R.bookMsg)R.bookMsg.hidden=true;redraw()}
+/* a small copy of the drawing (at most 400 px wide) goes in her book */
+function thumbOf(canvas){try{if(!canvas||!canvas.width||!canvas.height)return null;
+ const w=Math.min(THUMB_W,canvas.width),hh=Math.max(1,Math.round(canvas.height*w/canvas.width)),c=document.createElement('canvas');c.width=w;c.height=hh;
+ const x=c.getContext('2d');if(!x)return null;x.fillStyle='#fffdf5';x.fillRect(0,0,w,hh);x.drawImage(canvas,0,0,w,hh);
+ const u=c.toDataURL('image/png');return typeof u==='string'&&u.startsWith('data:image/png;base64,')?u:null}catch(e){return null}}
+function saveToBook(){
+ const msg=t=>{R.bookMsg.textContent=t;R.bookMsg.hidden=false};
+ if(!pad.strokes.length){msg('Rita något först, så kan jag spara det i din bok.');return}
+ const img=thumbOf(R.canvas);
+ if(!img){msg('Det gick inte att spara just nu. Du kan rita vidare.');return}
+ const r=bookAdd(img);
+ msg(r==='ok'?'Sparad i din bok!':r==='dropped'?'Sparad i din bok! Din äldsta teckning fick lämna plats.':'Boken är full just nu. Du kan ta bort en gammal teckning i Min bok, så får det plats.')}
 /* a pause: free drawing on the empty pad, then back to the task */
 function pauseDraw(){S.pausing=true;S.stash=pad.strokes;pad.strokes=[];pad.cur=null;R.setGuide('');R.draw.hidden=false;R.backBtn.hidden=false;R.padNote.hidden=false;R.play.classList.remove('has-draw');R.play.classList.add('pausing');redraw();requestAnimationFrame(fit)}
 function backFromPause(){S.pausing=false;pad.strokes=S.stash||[];pad.cur=null;R.backBtn.hidden=true;R.padNote.hidden=true;R.play.classList.remove('pausing');R.draw.hidden=!S.drawOpen;R.play.classList.toggle('has-draw',S.drawOpen);redraw();requestAnimationFrame(fit)}
@@ -1136,7 +1536,7 @@ function toggleDraw(){S.drawOpen=!S.drawOpen;if(S.drawOpen)helpUse('draw');R.dra
 
 /* ---------- boot ---------- */
 let lastLand=null;
-window.addEventListener('resize',()=>{if(view==='map'&&!document.getElementById('chooser')&&!document.getElementById('parents')){const l=innerWidth>innerHeight*1.1;if(l!==lastLand){lastLand=l;renderMap()}}});
+window.addEventListener('resize',()=>{if(view==='map'&&!document.querySelector('.overlay')){const l=innerWidth>innerHeight*1.1;if(l!==lastLand){lastLand=l;renderMap()}}});
 function start(data){
  const a=norm(loadStore()),b=norm(data);
  state=total(b)>total(a)?b:a;
