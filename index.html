@@ -316,7 +316,7 @@ const COMP_INNER={
 const compNode=(t,cls)=>svgEl(`<svg viewBox="0 0 100 100" class="${cls||'comp'}" aria-hidden="true">${COMP_INNER[t]||COMP_INNER.sjostjarna}</svg>`);
 
 /* ---------- state and storage ---------- */
-const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:true,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{},moods:[],slog:[],locks:[],help:{ev:[]},mod:0,open:{},fl:{ev:[],by:{}},calm:{o:0,l:0,r:0,d:0}}};
+const blank=()=>{const stats={};for(let i=1;i<=N;i++)stats[i]={n:0,last:[]};return{v:1,companion:null,auto:false,stats,sessions:[],missed:{},fast:{},allOpen:false,times:{},moods:[],slog:[],locks:[],help:{ev:[]},mod:0,open:{},fl:{ev:[],by:{}},calm:{o:0,l:0,r:0,d:0}}};
 function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
  if(COMPS[d.companion])b.companion=d.companion;
  if(typeof d.auto==='boolean')b.auto=d.auto;
@@ -1154,12 +1154,13 @@ function openBok(){
 function startSession(forced,opts){
  const isl=forced||dayIsland(),used=new Set();
  const takeFrom=(pool,n)=>{const out=[];for(const it of shuffle(pool)){if(out.length>=n)break;if(used.has(it.key))continue;used.add(it.key);out.push(it)}return out};
- const warm=warmItems();warm.forEach(w=>used.add(w.key));
+ /* tapped an island on the map: skip the warm-up and go straight to that island */
+ const warm=forced?[]:warmItems();warm.forEach(w=>used.add(w.key));
  /* islands 9 and 10: mostly the stage she is on, earlier stages less the better she does */
  const wFor=i=>i===9?weights9(state.stats[9].n,state.stats[9].last):i===10?weights10(state.stats[10].n,state.stats[10].last):null;
  const wT=wFor(isl);
  const takeT=n=>{const pool=poolFor(isl).filter(it=>!used.has(it.key));let out=wsample(pool,it=>wT[it.stg],n);if(out.length<n)out=out.concat(shuffle(pool.filter(it=>!out.includes(it))).slice(0,n-out.length));out.forEach(it=>used.add(it.key));return out.sort((a,b)=>a.stg-b.stg)};
- const main=(wT?takeT(8):takeFrom(poolFor(isl),8)).map((it,k)=>k<2?Object.assign({},it,{guided:true}):it);
+ const main=(wT?takeT(8):takeFrom(poolFor(isl),8)).map((it,k)=>k<2&&isl>=9&&state.stats[isl].n<8?Object.assign({},it,{guided:true}):it);
  const mix=[];const islands=[];for(let i=1;i<=isl;i++)islands.push(i);
  const wp=[];[1,3,4,6,7].filter(i=>i<=isl).forEach(i=>poolFor(i).forEach(it=>{if((it.op||it.mf)&&!used.has(it.key)&&!used.has('ord:'+it.key))wp.push(it)}));
  const wpHi=wp.filter(it=>it.isl>=6);
@@ -1167,7 +1168,7 @@ function startSession(forced,opts){
  let guard=0;while(mix.length<4&&guard++<60){const i=pick(islands),wi=wFor(i),it=wi?wsample(poolFor(i),x=>wi[x.stg],1)[0]:pick(poolFor(i));if(!it||used.has(it.key))continue;used.add(it.key);mix.push(it)}
  const mixed=shuffle(mix);
  const before={};for(let i=1;i<=N;i++)before[i]=starsFor(i);
- S={isl,phases:[{k:'warm',name:'Värm upp',items:warm},{k:'main',name:'Dagens ö',items:main},{k:'mix',name:'Blandat',items:mixed}],p:0,i:0,before,unl:Array.from({length:N},(_,k)=>unlocked(k+1)),mainOk:0,mainN:0,mainMs:[],lp:'',drawOpen:false,
+ S={isl,phases:[{k:'warm',name:'Värm upp',items:warm},{k:'main',name:'Dagens ö',items:main},{k:'mix',name:'Blandat',items:mixed}],p:warm.length?0:1,i:0,before,unl:Array.from({length:N},(_,k)=>unlocked(k+1)),mainOk:0,mainN:0,mainMs:[],lp:'',drawOpen:false,
   itemNo:0,lastOffer:-99,prevFW:false,curFW:false,pend:[],offer:false,pausing:false,sesLogged:false,used,modN:0,easyUsed:false,lead:'',itemMod:false,calmDraw:false,hN:0,hOk:0,
   ses:{d:today(),h:new Date().getHours(),isl,mb:'',ma:'',ok:0,n:0,ik:0,lk:0,pa:0,pc:'',ms:0,cs:''}};
  buildSession();
